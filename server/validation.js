@@ -21,7 +21,7 @@ const syncEnvelope = z.object({
         collection: z.enum([...COLLECTION_NAMES, 'centers']),
         id,
         op: z.enum(['upsert', 'delete']),
-        data: z.record(z.any()).optional(),
+        data: z.record(z.string(), z.any()).optional(),
         baseVersion: z.number().int().nonnegative().nullable().optional(),
       }),
     )
@@ -96,12 +96,12 @@ const RECORD_SCHEMAS = {
       sessions: z.array(z.object({ id }).passthrough()).max(1000).optional(),
     })
     .passthrough(),
-  attendance: z.object({ id, batchId: id, date: text(40), records: z.record(text(20)) }).passthrough(),
+  attendance: z.object({ id, batchId: id, date: text(40), records: z.record(z.string(), text(20)) }).passthrough(),
   tests: z
-    .object({ id, batchId: id, name: text(200), marks: z.record(z.number().nullable().or(text(20))) })
+    .object({ id, batchId: id, name: text(200), marks: z.record(z.string(), z.number().nullable().or(text(20))) })
     .passthrough(),
   assignments: z
-    .object({ id, batchId: id, submissions: z.record(z.object({}).passthrough()).optional() })
+    .object({ id, batchId: id, submissions: z.record(z.string(), z.object({}).passthrough()).optional() })
     .passthrough(),
   invoices: z.object({ id, studentId: optId }).passthrough(),
   leads: z.object({ id, name: text(200) }).passthrough(),
