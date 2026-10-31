@@ -304,6 +304,14 @@
   </div>
 
   <script>
+    // Anywhere other than the live site or this computer (e.g. the Vercel test site), show a ribbon.
+    if (location.protocol !== 'file:' && !/^(www\.)?tutorsala\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) {
+      var ribbon = document.createElement('div');
+      ribbon.textContent = 'TEST SITE: changes here do not affect www.tutorsala.com';
+      ribbon.setAttribute('role', 'note');
+      ribbon.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#b45309;color:#fff;text-align:center;font:600 12px/1.2 system-ui,sans-serif;padding:6px 8px;pointer-events:none';
+      document.body.appendChild(ribbon);
+    }
     if (location.protocol === 'file:') {
       document.getElementById('authRoot').innerHTML =
         '<div class="auth-shell"><div class="auth-card auth-card-wide">' +

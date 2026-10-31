@@ -4,6 +4,7 @@
 // Resend when RESEND_API_KEY is set. Without either, nothing is sent and the app falls back
 // to links the admin copies or shares on WhatsApp. Links and passwords are never logged.
 import nodemailer from 'nodemailer';
+import { canEmailRecipient } from './env.js';
 
 /** 'smtp', 'resend' or null when email isn't set up. */
 export function emailProvider() {
@@ -61,6 +62,10 @@ async function sendWithResend(payload) {
 
 /** @param {{ to: string, subject: string, text: string, html?: string }} payload */
 async function sendEmail(payload) {
+  if (!canEmailRecipient(payload.to)) {
+    console.warn('Test site: email not sent (recipient not in EMAIL_TEST_RECIPIENTS).');
+    return;
+  }
   if (emailProvider() === 'smtp') return sendWithSmtp(payload);
   return sendWithResend(payload);
 }

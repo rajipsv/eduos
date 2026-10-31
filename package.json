@@ -7,6 +7,7 @@
     "start": "node server/index.js",
     "dev": "node server/index.js",
     "migrate": "node server/migrate.js",
+    "migrate:staging": "node scripts/migrate-staging.mjs",
     "seed:demo": "node server/seed-demo.mjs",
     "build:landing": "node scripts/build-landing.mjs",
     "serve:static": "node serve.js",

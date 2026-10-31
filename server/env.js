@@ -33,6 +33,25 @@ export function allowedOrigins() {
     .filter(Boolean);
 }
 
+/** 'production', 'preview' (the test site) or 'development' (local). Vercel sets VERCEL_ENV. */
+export function deploymentEnv() {
+  return process.env.VERCEL_ENV || 'development';
+}
+
+/**
+ * On the test site, emails go only to addresses in EMAIL_TEST_RECIPIENTS (comma-separated),
+ * because its database is a copy of live data with real people's emails in it.
+ * @param {string} to
+ */
+export function canEmailRecipient(to) {
+  if (deploymentEnv() !== 'preview') return true;
+  const allowed = (process.env.EMAIL_TEST_RECIPIENTS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(String(to || '').trim().toLowerCase());
+}
+
 /** Public base URL used in emails (APP_URL), so links never come from request headers. */
 export function appUrl() {
   return (process.env.APP_URL || '').replace(/\/$/, '');

@@ -4,7 +4,7 @@ import { getPool, testConnection } from '../db.js';
 import { isAuthConfigured } from '../auth/config.js';
 import { DEMO_IDS } from '../demo-accounts.js';
 import { isEmailConfigured } from '../email.js';
-import { isProduction } from '../env.js';
+import { isProduction, deploymentEnv } from '../env.js';
 
 const LISTING_FIELDS = [
   'city',
@@ -120,5 +120,5 @@ export async function getHealthPayload() {
   }
   const db = await testConnection();
   // email: whether password-reset and invite emails can be sent (SMTP or Resend is set up).
-  return { ok: true, db, auth: db && isAuthConfigured(), email: isEmailConfigured() };
+  return { ok: true, db, auth: db && isAuthConfigured(), email: isEmailConfigured(), env: deploymentEnv() };
 }
