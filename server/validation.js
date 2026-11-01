@@ -162,3 +162,12 @@ export function checkRecord(collection, data) {
   const issue = r.error.issues[0];
   return `${issue.path.join('.') || 'record'}: ${issue.message}`;
 }
+
+// POST /api/platform/centers/:id/close and /purge: the platform owner types the center's name.
+const centerConfirm = z.object({ confirmName: z.string().max(300) });
+
+export function parseCenterConfirm(body) {
+  const r = centerConfirm.safeParse(body);
+  if (!r.success) return { ok: false, error: 'Type the center name to confirm' };
+  return { ok: true, value: r.data };
+}

@@ -35,6 +35,7 @@ import { appUrl, isDemoModeEnabled } from '../env.js';
 import { hitRateLimit, clientIp } from '../rate-limit.js';
 import { sendPasswordResetEmail } from '../email.js';
 import { isValidFullPhone } from '../../js/account-rules.js';
+import { CLOSED_SIGN_IN_MESSAGE } from '../../js/center-closure.js';
 
 // Compared against when the email is unknown, so response time doesn't reveal which emails exist.
 const DUMMY_PASSWORD_HASH = hashPassword('dummy-password-for-timing');
@@ -112,6 +113,10 @@ export async function handleLogin(req, res) {
   if (user.centerId && (await getCenter(getPool(), user.centerId))?.status === 'suspended') {
     return json(res, 403, { ok: false, error: 'This center has been suspended. Contact Tutorsala support.' });
   }
+  // A closed center's admin may still sign in (to download the data); nobody else may.
+  if (user.centerStatus === 'closed' && user.role !== 'center_admin') {
+    return json(res, 403, { ok: false, code: 'center_closed', error: CLOSED_SIGN_IN_MESSAGE });
+  }
 
   return issueAuthResponse(req, res, user);
 }
@@ -142,6 +147,11 @@ export async function handleRefresh(req, res) {
     clearRefreshCookie(res);
     return json(res, 401, { ok: false, error: 'User not found' });
   }
+  if (user.centerStatus === 'closed' && user.role !== 'center_admin') {
+    await revokeRefreshToken(token);
+    clearRefreshCookie(res);
+    return json(res, 403, { ok: false, code: 'center_closed', error: CLOSED_SIGN_IN_MESSAGE });
+  }
 
   const newRefresh = await rotateRefreshToken(token, user.id);
   setRefreshCookie(res, newRefresh);
@@ -154,7 +164,7 @@ export async function handleMe(req, res) {
   if (!isAuthConfigured()) return authUnavailable(res);
   if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
 
-  const auth = await authenticateRequest(req, res);
+  const auth = await authenticateRequest(req, res, { allowClosedCenter: true });
   if (!auth.ok) return;
 
   const session = await sessionFor(auth.user);
@@ -306,7 +316,7 @@ export async function handleResetPassword(req, res) {
   // Then sign this browser straight in (unless the center is suspended).
   const user = await findUserById(entry.user_id);
   const center = user?.centerId ? await getCenter(getPool(), user.centerId) : null;
-  if (!user || center?.status === 'suspended') {
+  if (!user || center?.status === 'suspended' || (center?.status === 'closed' && user.role !== 'center_admin')) {
     return json(res, 200, { ok: true, message: 'Password updated. You can sign in now.' });
   }
   return issueAuthResponse(req, res, user, { message: 'Password saved. You are now signed in.' });

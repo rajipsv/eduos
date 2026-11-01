@@ -256,6 +256,21 @@ export async function initAuthSession() {
   return { ok: true };
 }
 
+/** Asks the server for this sign-in's session again (e.g. after the center's account was closed). */
+export async function refreshSessionFromServer() {
+  if (!isServerAuthEnabled()) return getSession();
+  const result = await authGet('/api/auth/me');
+  if (!result.ok || !result.session) return getSession();
+  const { centerStatus: _s, centerClosedAt: _c, centerDeleteAfter: _d, ...previous } = getSession() || {};
+  setSession({ ...previous, ...result.session });
+  return getSession();
+}
+
+/** A center admin whose center's account is closed: they only see the "account closed" page. */
+export function isClosedCenterAdmin(session = getSession()) {
+  return session?.role === 'center_admin' && session.centerStatus === 'closed';
+}
+
 // The same rules as the server (js/account-rules.js).
 export { validatePassword } from './account-rules.js';
 export function buildPasswordResetUrl(token) {

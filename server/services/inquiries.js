@@ -44,7 +44,7 @@ export async function createInquiry(req, res, centerId) {
 
   const db = getPool();
   const center = await getCenter(db, centerId);
-  if (!center || center.status === 'suspended' || center.listingEnabled === false) {
+  if (!center || center.status === 'suspended' || center.status === 'closed' || center.listingEnabled === false) {
     return res.status(404).json({ error: 'center_not_found' });
   }
 

@@ -1,6 +1,8 @@
 import { esc, safeUrl } from './html.js';
 import { apiFetch } from './api-client.js';
-import { getCenters, getTeachers, getStudents, getBatches, getLeads, updateCenterSubscription } from './store.js';
+import { getCenters, getTeachers, getStudents, getBatches, getLeads, updateCenterSubscription, platformCenterAccount } from './store.js';
+import { closureInfo, confirmsName, RETENTION_DAYS } from './center-closure.js';
+import { downloadCenterExport } from './data-export.js';
 import {
   getSubscription,
   subscriptionStatus,
@@ -56,7 +58,7 @@ export function getCenterOpsStats(centerId, rawState) {
 
 export function renderPlatformDashboard(rawState) {
   const centers = getCenters();
-  const active = centers.filter((c) => c.status !== 'suspended').length;
+  const active = centers.filter((c) => c.status !== 'suspended' && c.status !== 'closed').length;
   const sumStats = (key) => Object.values(rawState.centerStats || {}).reduce((n, st) => n + (st[key] || 0), 0);
   const totalTeachers = rawState.centerStats ? sumStats('teachers') : (rawState.teachers || []).length;
   const totalStudents = rawState.centerStats ? sumStats('students') : (rawState.students || []).length;
@@ -78,7 +80,7 @@ export function renderPlatformDashboard(rawState) {
     <div class="panel" style="margin-top:20px"><div class="panel-header"><h3>Recent centers</h3><button class="btn btn-sm btn-secondary" data-action="go-platformCenters">View all</button></div>
     <div class="panel-body">${centers.slice(0, 5).map((c) => {
       const st = getCenterOpsStats(c.id, rawState);
-      return `<div class="session-row"><div class="session-info"><h4>${esc(c.name)}</h4><p>${esc(c.city || '—')} · ${esc(st.teachers)} teachers · ${esc(st.students)} students · <span class="badge ${c.status === 'suspended' ? 'badge-red' : 'badge-green'}">${esc(c.status || 'active')}</span></p></div>
+      return `<div class="session-row"><div class="session-info"><h4>${esc(c.name)}</h4><p>${esc(c.city || '—')} · ${esc(st.teachers)} teachers · ${esc(st.students)} students · ${statusBadge(c)}</p></div>
       <button class="btn btn-sm btn-primary" data-action="open-center" data-id="${esc(c.id)}">Open</button></div>`;
     }).join('')}</div></div>`;
 }
@@ -209,10 +211,78 @@ function centersTableRows(centers, rawState) {
       <td>${esc(st.teachers)}</td>
       <td>${studentsUsedHtml(st.students, sub.studentLimit)}</td>
       <td>${esc(st.leads)}</td>
-      <td><span class="badge ${c.status === 'suspended' ? 'badge-red' : 'badge-green'}">${esc(c.status || 'active')}</span></td>
+      <td>${statusBadge(c)}</td>
       <td><button class="btn btn-sm btn-primary" data-action="open-center" data-id="${esc(c.id)}">Open</button></td>
     </tr>`;
   }).join('');
+}
+
+const STATUS_BADGE = { suspended: 'badge-red', closed: 'badge-orange' };
+function statusBadge(center) {
+  const status = center.status || 'active';
+  return `<span class="badge ${STATUS_BADGE[status] || 'badge-green'}">${esc(status)}</span>`;
+}
+
+// Close / reopen / delete a center's account, and download its data.
+function renderAccountPanel(center) {
+  const info = closureInfo(center);
+  const id = esc(center.id);
+  const download = `<button class="btn btn-secondary" data-action="export-center" data-id="${id}">Download all data (.zip)</button>`;
+  if (!info.closed) {
+    return `
+    <div class="panel" style="margin-top:20px" id="accountPanel">
+      <div class="panel-header"><h3>Account</h3>${statusBadge(center)}</div>
+      <div class="panel-body">
+        <p style="font-size:0.88rem;line-height:1.7">Closing the account stops teachers and families from signing in and hides the center from the marketplace.
+          The admin can still sign in, but only to download the data. Everything is deleted ${esc(RETENTION_DAYS)} days later. You can reopen it until then.</p>
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+          ${download}
+          <button class="btn btn-danger" data-action="close-account" data-id="${id}">Close account</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `
+    <div class="panel" style="margin-top:20px" id="accountPanel">
+      <div class="panel-header"><h3>Account</h3>${statusBadge(center)}</div>
+      <div class="panel-body">
+        <p style="font-size:0.88rem;line-height:1.7"><strong>Closed on:</strong> ${esc(formatDay(info.closedAt))} ·
+          <strong>Data deleted after:</strong> ${esc(formatDay(info.deleteAfter))}</p>
+        <p style="font-size:0.85rem;color:var(--text-muted)">${info.canPurge
+    ? 'The 90 days are over. The daily clean-up deletes this center automatically, or you can delete it now.'
+    : 'Teachers and families cannot sign in. The admin can only download the data.'}</p>
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+          ${download}
+          ${info.canReopen ? `<button class="btn btn-primary" data-action="reopen-account" data-id="${id}">Reopen account</button>` : ''}
+          ${info.canPurge ? `<button class="btn btn-danger" data-action="purge-account" data-id="${id}">Delete permanently now</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function showTypeNameModal(center, { title, intro, confirmLabel, onConfirm }, { showModal, closeModal, toast }) {
+  showModal({
+    title,
+    body: `${intro}
+      <div class="form-group" style="margin-top:12px"><label for="confirmCenterName">Type <strong>${esc(center.name)}</strong> to confirm</label>
+        <input id="confirmCenterName" autocomplete="off"></div>`,
+    footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-danger" id="confirmCenterBtn" disabled>${esc(confirmLabel)}</button>`,
+    onMount: () => {
+      const input = document.getElementById('confirmCenterName');
+      const btn = document.getElementById('confirmCenterBtn');
+      input.addEventListener('input', () => { btn.disabled = !confirmsName(input.value, center.name); });
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const result = await onConfirm(input.value);
+        if (result.error) {
+          btn.disabled = false;
+          return toast(result.error, 'error');
+        }
+        closeModal();
+      };
+      input.focus();
+    },
+  });
 }
 
 const TONE_BADGE = { green: 'badge-green', orange: 'badge-orange', red: 'badge-red', gray: 'badge-gray' };
@@ -367,11 +437,13 @@ export function renderPlatformCenterDetail(centerId, rawState) {
         <div class="stat-card"><div class="label">Active leads</div><div class="value">${esc(st.leads)}</div></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-        ${center.status === 'suspended'
-    ? `<button class="btn btn-secondary" data-action="activate-center" data-id="${esc(center.id)}">Reactivate center</button>`
-    : `<button class="btn btn-danger" data-action="suspend-center" data-id="${esc(center.id)}">Suspend center</button>`}
+        ${center.status === 'closed' ? ''
+    : center.status === 'suspended'
+      ? `<button class="btn btn-secondary" data-action="activate-center" data-id="${esc(center.id)}">Reactivate center</button>`
+      : `<button class="btn btn-danger" data-action="suspend-center" data-id="${esc(center.id)}">Suspend center</button>`}
       </div>
     </div></div>
+    ${renderAccountPanel(center)}
     ${renderSubscriptionPanel(center, st)}`;
 }
 
@@ -425,6 +497,65 @@ export function bindPlatformEvents(ctx) {
     setCenterStatus(e.target.dataset.id, 'active');
     toast('Center reactivated', 'success');
     refresh();
+  });
+
+  document.querySelector('[data-action="export-center"]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    toast('Preparing the download…');
+    const result = await downloadCenterExport(btn.dataset.id);
+    btn.disabled = false;
+    toast(result.ok ? 'Download ready' : result.error, result.ok ? 'success' : 'error');
+  });
+
+  const centerFor = (e) => getCenters().find((c) => c.id === e.currentTarget.dataset.id);
+
+  document.querySelector('[data-action="close-account"]')?.addEventListener('click', (e) => {
+    const center = centerFor(e);
+    if (!center) return;
+    showTypeNameModal(center, {
+      title: `Close account — ${center.name}`,
+      intro: `<p>Teachers and families will be signed out and can no longer sign in. The center disappears from the marketplace.
+        The admin can still sign in, but only to download the data.</p>
+        <p>All data is deleted permanently ${esc(RETENTION_DAYS)} days from today. You can reopen the account until then.</p>`,
+      confirmLabel: 'Close account',
+      onConfirm: async (typed) => {
+        const result = await platformCenterAccount(center.id, 'close', { confirmName: typed });
+        if (!result.error) {
+          toast('Account closed', 'success');
+          refresh();
+        }
+        return result;
+      },
+    }, ctx);
+  });
+
+  document.querySelector('[data-action="reopen-account"]')?.addEventListener('click', async (e) => {
+    const center = centerFor(e);
+    if (!center || !confirm(`Reopen ${center.name}? Everyone can sign in again.`)) return;
+    const result = await platformCenterAccount(center.id, 'reopen');
+    if (result.error) return toast(result.error, 'error');
+    toast('Account reopened', 'success');
+    refresh();
+  });
+
+  document.querySelector('[data-action="purge-account"]')?.addEventListener('click', (e) => {
+    const center = centerFor(e);
+    if (!center) return;
+    showTypeNameModal(center, {
+      title: `Delete permanently — ${center.name}`,
+      intro: '<p><strong>This cannot be undone.</strong> Every record, login and setting of this center is deleted now.</p>',
+      confirmLabel: 'Delete permanently',
+      onConfirm: async (typed) => {
+        if (getSession()?.viewCenterId === center.id) await platformExitCenterView();
+        const result = await platformCenterAccount(center.id, 'purge', { confirmName: typed });
+        if (!result.error) {
+          toast(`${center.name} deleted`, 'success');
+          navigate('platformCenters');
+        }
+        return result;
+      },
+    }, ctx);
   });
 
   document.querySelector('[data-action="save-subscription"]')?.addEventListener('click', async (e) => {

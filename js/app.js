@@ -2,7 +2,7 @@ import './app-shell.js'; // must stay first: creates the elements looked up belo
 import { esc } from './html.js';
 import { exportAll, getRawState, initStore } from './store.js';
 import { renderView, pageMeta, initCharts, bindViewEvents } from './views.js';
-import { initAuth, getSession, logout, getSessionLabel, platformExitCenterView, canSwitchBranch, setActiveBranch, getActiveBranchId, setFamilyView, isFamilyAccount, parsePasswordResetTokenFromLocation, initAuthSession } from './auth.js';
+import { initAuth, getSession, logout, isClosedCenterAdmin, refreshSessionFromServer, isServerAuthEnabled, getSessionLabel, platformExitCenterView, canSwitchBranch, setActiveBranch, getActiveBranchId, setFamilyView, isFamilyAccount, parsePasswordResetTokenFromLocation, initAuthSession } from './auth.js';
 import { renderNavHtml, getDefaultView, canAccessView, getNavRole, getSectionIdForView } from './portals.js';
 import { renderAuthScreen, bindAuthEvents } from './auth-views.js';
 import { platformPageMeta } from './platform-views.js';
@@ -10,6 +10,8 @@ import { TUITION_PENDING_KEY, TUITION_OPEN_KEY, canSendTuitionInquiry } from './
 import { getBranches, getCenter } from './store.js';
 import { subscriptionBanner, subscriptionWhatsAppUrl } from './subscription.js';
 import { initPwa } from './pwa.js';
+import { downloadCenterExport } from './data-export.js';
+import { renderClosedAccountPage, bindClosedAccountPage } from './closed-account-view.js';
 
 let currentView = 'dashboard';
 let platformDetailCenterId = null;
@@ -187,9 +189,11 @@ function syncFamilyViewSwitcher(session) {
 
 function syncTopbarForRole(session) {
   const navRole = getNavRole(session);
-  const showAdminChrome = session?.role === 'center_admin' || session?.role === 'platform_owner';
+  // Export: a center admin's own center; the platform owner exports the center they are viewing.
+  const canExport = session?.role === 'center_admin'
+    || (session?.role === 'platform_owner' && (Boolean(session.viewCenterId) || !isServerAuthEnabled()));
 
-  document.getElementById('exportBtn')?.classList.toggle('hidden', !showAdminChrome);
+  document.getElementById('exportBtn')?.classList.toggle('hidden', !canExport);
   document.getElementById('quickNotifyBtn')?.classList.toggle('hidden', navRole === 'parent' || navRole === 'student');
 }
 
@@ -267,7 +271,26 @@ function buildShellForSession(session) {
   }
 }
 
+// A closed center's admin sees only this page (the server refuses everything but the download).
+function mountClosedAccount(session) {
+  document.documentElement.classList.remove('has-session'); // .has-session hides #authRoot
+  appShell.classList.add('hidden');
+  authRoot.classList.remove('hidden');
+  authRoot.innerHTML = renderClosedAccountPage(session);
+  bindClosedAccountPage({
+    session,
+    onLogout: async () => {
+      await logout();
+      mountAuth('home');
+    },
+  });
+}
+
 function showApp(session) {
+  if (isClosedCenterAdmin(session)) {
+    mountClosedAccount(session);
+    return;
+  }
   authRoot.classList.add('hidden');
   appShell.classList.remove('hidden');
   buildShellForSession(session);
@@ -321,7 +344,19 @@ modalOverlay?.addEventListener('click', (e) => {
   if (e.target === modalOverlay) closeModal();
 });
 
-document.getElementById('exportBtn')?.addEventListener('click', () => {
+document.getElementById('exportBtn')?.addEventListener('click', async (e) => {
+  const session = getSession();
+  const centerId = session?.role === 'platform_owner' ? session.viewCenterId : session?.centerId;
+  if (isServerAuthEnabled() && centerId) {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    toast('Preparing your download…');
+    const result = await downloadCenterExport(centerId);
+    btn.disabled = false;
+    toast(result.ok ? 'Download ready' : result.error, result.ok ? 'success' : 'error');
+    return;
+  }
+  // Browser-only demo: the data kept in this browser.
   const blob = new Blob([exportAll()], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -357,6 +392,26 @@ familyViewSelect?.addEventListener('change', () => {
   setFamilyView(familyViewSelect.value);
   buildShellForSession(getSession());
   navigate(getDefaultView(getNavRole(getSession())));
+});
+
+// The center's account was closed while someone was signed in.
+let handlingClosedCenter = false;
+window.addEventListener('tutorsala:center-closed', async (e) => {
+  const session = getSession();
+  if (!session || handlingClosedCenter || !appShell || appShell.classList.contains('hidden')) return;
+  handlingClosedCenter = true;
+  try {
+    if (session.role === 'center_admin') {
+      const fresh = await refreshSessionFromServer();
+      if (isClosedCenterAdmin(fresh)) mountClosedAccount(fresh);
+    } else {
+      await logout();
+      mountAuth('home');
+      toast(e.detail?.message || 'This account is closed.', 'error');
+    }
+  } finally {
+    handlingClosedCenter = false;
+  }
 });
 
 // The server refused or rolled back some changes: tell the user and show the saved data.

@@ -24,6 +24,8 @@ import { resolveCenter } from './bootstrap.js';
 const PROTECTED_CENTER_FIELDS = ['status', 'plan', 'ownerUserId', 'ownerEmail', 'createdAt'];
 // Changed only through PATCH /api/platform/centers/:id/subscription, never by sync.
 const SUBSCRIPTION_FIELDS = ['plan', 'subscription'];
+// Changed only through the close / reopen endpoints (services/center-account.js), never by sync.
+const CLOSURE_FIELDS = ['closedAt', 'deleteAfter', 'closedBy', 'statusBeforeClose'];
 
 const without = (obj, keys) => Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
 
@@ -150,6 +152,9 @@ async function applyCenterChange(db, change, user) {
   let next = { ...change.data, id: change.id };
   if (!isOwner) for (const f of PROTECTED_CENTER_FIELDS) next[f] = live[f];
   for (const f of SUBSCRIPTION_FIELDS) next[f] = live[f];
+  for (const f of CLOSURE_FIELDS) next[f] = live[f];
+  // Closing and reopening an account go through their own endpoints.
+  if ((live.status === 'closed') !== (next.status === 'closed')) next.status = live.status;
   next = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined));
   const error = checkRecord('centers', next);
   if (error) return { status: 'invalid', error };

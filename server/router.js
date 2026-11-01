@@ -20,6 +20,13 @@ import { saveSecrets, aiChat, sendWhatsApp } from './services/integrations.js';
 import { createApiKey, revokeApiKey } from './services/api-keys.js';
 import { createInquiry } from './services/inquiries.js';
 import { updateCenterSubscription } from './services/subscriptions.js';
+import {
+  handleCenterExport,
+  closeCenter,
+  reopenCenter,
+  purgeCenter,
+  handlePurgeCron,
+} from './services/center-account.js';
 
 /** Signed-in routes: fn(user, req, ...params) returns { status, body }. */
 function signedIn(fn) {
@@ -57,6 +64,13 @@ export const ROUTES = [
   ['POST', '/api/api-keys', signedIn(createApiKey)],
   ['DELETE', '/api/api-keys/:id', signedIn(revokeApiKey)],
   ['PATCH', '/api/platform/centers/:id/subscription', signedIn(updateCenterSubscription)],
+  ['POST', '/api/platform/centers/:id/close', signedIn(closeCenter)],
+  ['POST', '/api/platform/centers/:id/reopen', signedIn(reopenCenter)],
+  ['POST', '/api/platform/centers/:id/purge', signedIn(purgeCenter)],
+  // Signs in itself: a closed center's admin may still download.
+  ['GET', '/api/centers/:id/export', handleCenterExport],
+  // Vercel cron (vercel.json), authorised by CRON_SECRET instead of a sign-in.
+  ['GET', '/api/cron/purge-closed-centers', handlePurgeCron],
 
   ['GET', '/api/public/centers', async (req, res) => {
     const result = await listPublicCenters({ includeDemo: req.query?.demo === '1' });

@@ -44,7 +44,7 @@ export async function listPublicCenters({ includeDemo = false } = {}) {
        (SELECT count(*)::int FROM records s WHERE s.center_id = c.id AND s.collection = 'students' AND s.deleted_at IS NULL) AS students,
        (SELECT count(*)::int FROM records b WHERE b.center_id = c.id AND b.collection = 'batches' AND b.deleted_at IS NULL) AS batches
      FROM centers c
-     WHERE c.status <> 'suspended' AND coalesce(c.data->>'listingEnabled', 'true') <> 'false'
+     WHERE c.status NOT IN ('suspended', 'closed') AND coalesce(c.data->>'listingEnabled', 'true') <> 'false'
      ORDER BY c.created_at`,
   );
   const branchRows = await db.query(

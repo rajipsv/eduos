@@ -1,5 +1,6 @@
 import { esc, safeUrl } from './html.js';
 import { openStudentImport } from './student-import-view.js';
+import { downloadCenterExport } from './data-export.js';
 import {
   getBatches,
   getBatch,
@@ -1474,7 +1475,9 @@ function renderSettings() {
       <div class="panel-header"><h3>Data Management</h3></div>
       <div class="panel-body">
         <p style="font-size:0.88rem;color:var(--text-muted);margin:0 0 14px">Data storage: <strong>${storageLabel}</strong>. ${storageNote}</p>
+        ${onNeon ? '<p style="font-size:0.88rem;color:var(--text-muted);margin:0 0 14px">Your records belong to you. Download everything as one .zip file: all your data in data.json, plus a CSV file for each list (students, batches, attendance, marks, fees and more) that opens in Excel.</p>' : ''}
         <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${onNeon ? '<button class="btn btn-primary" data-action="download-all-data">Download all my data</button>' : ''}
         <button class="btn btn-secondary" data-action="reset-demo">Reset Demo Data</button>
         <button class="btn btn-secondary" data-action="import-data">Import JSON</button>
         </div>
@@ -2888,6 +2891,15 @@ function bindFeesEvents({ showModal, closeModal, toast, refresh }) {
 }
 
 function bindSettingsEvents({ toast, refresh }) {
+  document.querySelector('[data-action="download-all-data"]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    toast('Preparing your download…');
+    const result = await downloadCenterExport(getActiveCenterId());
+    btn.disabled = false;
+    toast(result.ok ? 'Download ready' : result.error, result.ok ? 'success' : 'error');
+  });
+
   document.getElementById('adminAlsoTeaches')?.addEventListener('change', (e) => {
     const wrap = document.getElementById('adminTeachOptions');
     if (wrap) wrap.style.display = e.target.checked ? '' : 'none';
