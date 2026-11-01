@@ -26,6 +26,7 @@ const PUBLIC = new Set([
   'GET /api/public/centers',
   'POST /api/public/centers/:id/inquiries',
   'POST /api/leads', // demo requests from start-page.html
+  'GET /api/cron/purge-closed-centers', // Vercel cron: needs CRON_SECRET (checked below)
 ]);
 
 function fakeRes() {
@@ -61,3 +62,17 @@ for (const [method, pattern] of ROUTES) {
     assert.equal(res.statusCode, 401, `${name} answered ${res.statusCode}`);
   });
 }
+
+test('the purge cron refuses requests without the cron secret', async () => {
+  const run = async (headers) => {
+    const res = fakeRes();
+    await handleApi({ method: 'GET', headers, body: {}, query: {}, socket: {} }, res, '/api/cron/purge-closed-centers');
+    return res.statusCode;
+  };
+  delete process.env.CRON_SECRET;
+  assert.equal(await run({}), 401);
+  assert.equal(await run({ authorization: 'Bearer ' }), 401, 'unset secret must not match an empty token');
+  process.env.CRON_SECRET = 'cron-secret-for-route-test-0123';
+  assert.equal(await run({ authorization: 'Bearer wrong-secret-0123456789' }), 401);
+  delete process.env.CRON_SECRET;
+});

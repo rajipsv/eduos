@@ -63,7 +63,7 @@ export function getListedCenters(rawState) {
   // Server mode: the public listing of every center (signed-in users only load their own center).
   const centers = rawState?.publicCenters?.length ? rawState.publicCenters : getCenters();
   return centers
-    .filter((c) => c.status !== 'suspended' && c.listingEnabled !== false)
+    .filter((c) => c.status !== 'suspended' && c.status !== 'closed' && c.listingEnabled !== false)
     .map((c) => enrichCenterListing(c, rawState));
 }
 

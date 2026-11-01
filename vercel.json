@@ -4,6 +4,9 @@
       "maxDuration": 15
     }
   },
+  "crons": [
+    { "path": "/api/cron/purge-closed-centers", "schedule": "30 21 * * *" }
+  ],
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },

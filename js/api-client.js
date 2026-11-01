@@ -55,6 +55,15 @@ export async function apiFetch(url, options = {}) {
     credentials: options.credentials ?? 'include',
   });
 
+  // The center's account was closed while signed in: app.js shows the closed page or signs out.
+  if (res.status === 403 && typeof window !== 'undefined') {
+    res.clone().json().then((body) => {
+      if (body?.error === 'center_closed') {
+        window.dispatchEvent(new CustomEvent('tutorsala:center-closed', { detail: { message: body.message } }));
+      }
+    }).catch(() => {});
+  }
+
   if (res.status === 401 && serverAuthEnabled && !options._retry && !String(url).includes('/api/auth/refresh')) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {

@@ -532,6 +532,11 @@ export async function reloadStoreFromServer() {
   userDataLoaded = false;
   const [res, publicCenters] = await Promise.all([apiFetch('/api/bootstrap'), loadPublicCenters()]);
   if (res.status === 401) return state;
+  if (res.status === 403) {
+    // A closed center: its admin only gets the "account closed" page (app.js), no data.
+    const body = await res.clone().json().catch(() => ({}));
+    if (body.error === 'center_closed') return state;
+  }
   if (!res.ok) throw new Error(`Could not load data (${res.status})`);
   const payload = await res.json();
   state = hydrateServerState(payload.data, { centerStats: payload.centerStats, publicCenters });
@@ -1343,6 +1348,28 @@ export async function updateCenterSubscription(centerId, update) {
   syncedFor('centers').set(id, { json: JSON.stringify(payload.center), version: payload.version });
   persist();
   return { center: payload.center };
+}
+
+/**
+ * Platform owner: close, reopen or permanently delete a center's account
+ * (action 'close' | 'reopen' | 'purge'). Reloads the center list afterwards.
+ */
+export async function platformCenterAccount(centerId, action, body = {}) {
+  if (!dbMode) return { error: 'Closing accounts needs the Tutorsala server.' };
+  let res;
+  try {
+    res = await apiFetch(`/api/platform/centers/${encodeURIComponent(centerId)}/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { error: 'Could not reach the server. Please try again.' };
+  }
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) return { error: payload.message || payload.error || `Could not save (${res.status})` };
+  await reloadStoreFromServer();
+  return { ok: true, ...payload };
 }
 
 /** Active students in the current center against the plan's limit (admins only; others get null). */

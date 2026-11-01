@@ -17,6 +17,8 @@ export function rowToUser(row) {
     linked_student_ids: row.linked_student_ids || [],
     parentName: row.parent_name,
     parent_name: row.parent_name,
+    // Only set by findUserById: the status of the user's center ('closed' limits what they can do).
+    centerStatus: row.center_status ?? null,
   };
 }
 
@@ -30,7 +32,12 @@ export async function findUserByEmail(email) {
 }
 
 export async function findUserById(id) {
-  const result = await getPool().query('SELECT * FROM auth_users WHERE id = $1 LIMIT 1', [id]);
+  const result = await getPool().query(
+    `SELECT u.*, c.status AS center_status
+       FROM auth_users u LEFT JOIN centers c ON c.id = u.center_id
+      WHERE u.id = $1 LIMIT 1`,
+    [id],
+  );
   return rowToUser(result.rows[0]);
 }
 
