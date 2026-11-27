@@ -1,35 +1,94 @@
 import { esc, safeUrl } from './html.js';
 import {
-  getStudents, getStudent, getBatches, getBatch, getTeachers, getTeacher, getUpcomingSessions, getMessages, getState,
+  getStudents,
+  getStudent,
+  getBatches,
+  getBatch,
+  getTeachers,
+  getTeacher,
+  getUpcomingSessions,
+  getMessages,
+  getState,
 } from './store.js';
 import { openWhatsAppWeb } from './whatsapp.js';
 import {
-  getAssignments, saveAssignment, deleteAssignment,
-  getLessonPlans, saveLessonPlan, deleteLessonPlan, generateLessonPlanAI,
-  getCertificates, saveCertificate,
-  getSkills, getFeedback, saveFeedback, getProjects,
+  getAssignments,
+  saveAssignment,
+  deleteAssignment,
+  getLessonPlans,
+  saveLessonPlan,
+  deleteLessonPlan,
+  generateLessonPlanAI,
+  getCertificates,
+  saveCertificate,
+  getSkills,
+  getFeedback,
+  saveFeedback,
+  getProjects,
   computeSuccessScore,
-  getCommTemplates, getCommAutomations, toggleAutomation,
-  getMarketplace, installMarketplaceItem, uninstallMarketplaceItem, getInstalledMarketplaceItems,
-  getMarketplaceStats, searchMarketplace, rateMarketplaceItem, marketplaceBrowseOrder,
-  getMarketplaceTypeLabel, getMarketplaceInstallHint, getMarketplaceInstallMessage, getMarketplaceActionLabel,
-  getSdkIntegrations, toggleSdkIntegration,
-  getTutorAvailability, saveTutorAvailability, formatTutorAvailabilitySummary,
-  getInterventions, saveIntervention, resolveIntervention, buildLearningJourney,
-  submitAssignment, gradeAssignment, generateInterventionPlan, applyInterventionPlan,
-  generateParentSummary, sendParentSummary, getAllStudentsSuccessOverview,
+  getCommTemplates,
+  getCommAutomations,
+  toggleAutomation,
+  getMarketplace,
+  installMarketplaceItem,
+  uninstallMarketplaceItem,
+  getInstalledMarketplaceItems,
+  getMarketplaceStats,
+  searchMarketplace,
+  rateMarketplaceItem,
+  marketplaceBrowseOrder,
+  getMarketplaceTypeLabel,
+  getMarketplaceInstallHint,
+  getMarketplaceInstallMessage,
+  getMarketplaceActionLabel,
+  getSdkIntegrations,
+  toggleSdkIntegration,
+  getTutorAvailability,
+  saveTutorAvailability,
+  formatTutorAvailabilitySummary,
+  getInterventions,
+  saveIntervention,
+  resolveIntervention,
+  buildLearningJourney,
+  submitAssignment,
+  gradeAssignment,
+  generateInterventionPlan,
+  applyInterventionPlan,
+  generateParentSummary,
+  sendParentSummary,
+  getAllStudentsSuccessOverview,
   checkHomeworkReminders,
-  computeTutorPerformance, getAllTutorsOverview, markLessonPlanDelivered,
-  getHomeworkToReview, getTutorPd, saveTutorPdEntry, getTutorSchedule,
-  getParentDashboard, getParentAttendanceHistory, getParentPreferences,
-  saveParentPreferences, getParentMessages, contactTeacherFromParent, getParentInquiries,
+  computeTutorPerformance,
+  getAllTutorsOverview,
+  markLessonPlanDelivered,
+  getHomeworkToReview,
+  getTutorPd,
+  saveTutorPdEntry,
+  getTutorSchedule,
+  getParentDashboard,
+  getParentAttendanceHistory,
+  getParentPreferences,
+  saveParentPreferences,
+  getParentMessages,
+  contactTeacherFromParent,
+  getParentInquiries,
+  getAllParentInquiries,
+  replyToParentInquiry,
 } from './platform.js';
+import { messageLabel, channelLabel, isInquiryOpen } from './comm-rules.js';
 import {
-  getCommStats, saveCommSettings, getCommSettings, saveCommTemplate, saveCommAutomation,
-  sendViaChannel, runClassReminders, broadcastToParents, COMM_EVENTS,
+  getCommStats,
+  saveCommSettings,
+  getCommSettings,
+  saveCommTemplate,
+  saveCommAutomation,
+  sendViaChannel,
+  runClassReminders,
+  broadcastToParents,
+  COMM_EVENTS,
 } from './communication.js';
 import { formatTime, dayPickerHtml, bindDayPicker, getSelectedDays } from './scheduler.js';
-import { getEffectiveRole, getLinkedTeacherId } from './auth.js';
+import { getEffectiveRole, getLinkedTeacherId, getSession } from './auth.js';
 import { FAMILY_ROLES } from './sync-rules.js';
 import {
   openProfileEditorModal,
@@ -42,7 +101,13 @@ import {
   reviewId,
   stars,
 } from './tutor-profile.js';
-import { getStudentFeeSummary, canParentReportPayment, parentInvoiceStatusLabel, reportParentPayment, getPerClassProgress } from './billing.js';
+import {
+  getStudentFeeSummary,
+  canParentReportPayment,
+  parentInvoiceStatusLabel,
+  reportParentPayment,
+  getPerClassProgress,
+} from './billing.js';
 import { getBillingSettings } from './store.js';
 
 function canManageStudentSuccess() {
@@ -142,11 +207,17 @@ function studentSuccessOverview(selectedId) {
       <div class="panel-header"><h3>All Students</h3></div>
       <div class="panel-body table-wrap">
         <table><thead><tr><th>Student</th><th>Batch</th><th>Score</th><th>Attendance</th><th>Tests</th><th>Homework</th><th>Risk</th><th>Interventions</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr data-ss-row="${esc(r.id)}" style="cursor:pointer">
+        <tbody>${
+          rows
+            .map(
+              (r) => `<tr data-ss-row="${esc(r.id)}" style="cursor:pointer">
           <td>${esc(r.name)}</td><td>${esc(r.batch || '—')}</td><td><strong>${esc(r.score)}</strong></td>
           <td>${esc(r.attendance)}%</td><td>${esc(r.tests || '—')}${r.tests ? '%' : ''}</td><td>${esc(r.homework)}%</td>
           <td><span class="badge ${r.risk === 'high' ? 'badge-red' : r.risk === 'medium' ? 'badge-orange' : 'badge-green'}">${esc(r.risk)}</span></td>
-          <td>${esc(r.interventions || '—')}</td></tr>`).join('') || '<tr><td colspan="8">No students</td></tr>'}</tbody></table>
+          <td>${esc(r.interventions || '—')}</td></tr>`,
+            )
+            .join('') || '<tr><td colspan="8">No students</td></tr>'
+        }</tbody></table>
       </div>
     </div>
     <div id="ssStudentDetail">${studentSuccessDetail(detailId)}</div>`;
@@ -199,8 +270,16 @@ function studentSuccessJourney(studentId) {
     <div class="panel-body">
       <p style="font-size:0.85rem;color:var(--text-muted);margin:0 0 16px">Curriculum progress: ${esc(success.breakdown.curriculum)}%</p>
       <div class="progress-bar" style="margin-bottom:20px"><span style="width:${esc(success.breakdown.curriculum)}%"></span></div>
-      ${events.length ? events.map((e) => `
-        <div class="session-row"><div class="session-info"><h4>${esc(e.icon)} ${esc(e.label)}</h4><p>${esc(e.date)} · ${esc(e.type)}</p></div></div>`).join('') : '<p class="empty-state">No journey events yet — add attendance, tests, and homework.</p>'}
+      ${
+        events.length
+          ? events
+              .map(
+                (e) => `
+        <div class="session-row"><div class="session-info"><h4>${esc(e.icon)} ${esc(e.label)}</h4><p>${esc(e.date)} · ${esc(e.type)}</p></div></div>`,
+              )
+              .join('')
+          : '<p class="empty-state">No journey events yet — add attendance, tests, and homework.</p>'
+      }
     </div></div>`;
 }
 
@@ -217,14 +296,22 @@ function studentSuccessInterventions(studentId) {
       <div class="panel">
         <div class="panel-header"><h3>Active Interventions — ${esc(student?.name)}</h3></div>
         <div class="panel-body">
-          ${interventions.length ? interventions.map((i) => `
+          ${
+            interventions.length
+              ? interventions
+                  .map(
+                    (i) => `
             <div class="batch-card" style="margin-bottom:10px">
               <h4>${esc(i.title)}</h4>
               <div class="meta">${esc(i.reason)} · <span class="badge ${i.priority === 'high' ? 'badge-red' : i.priority === 'medium' ? 'badge-orange' : 'badge-green'}">${esc(i.priority)}</span> · ${esc(i.status)}</div>
               <div class="meta">${interventionDatesText(i)}</div>
               <ul style="font-size:0.82rem;margin:8px 0;padding-left:18px">${(i.actions || []).map((a) => `<li>${a}</li>`).join('')}</ul>
               ${i.status === 'active' ? `<button class="btn btn-sm btn-secondary" data-action="resolve-int" data-id="${esc(i.id)}">Mark resolved</button>` : ''}
-            </div>`).join('') : '<p class="empty-state">No interventions yet — generate a plan from success data.</p>'}
+            </div>`,
+                  )
+                  .join('')
+              : '<p class="empty-state">No interventions yet — generate a plan from success data.</p>'
+          }
         </div>
       </div>
       <div class="panel">
@@ -238,8 +325,10 @@ function studentSuccessInterventions(studentId) {
 
 // "Added 3 Nov 2025 · open 12 days" or "Added … · resolved 10 Nov 2025 (7 days)".
 function interventionDatesText(i) {
-  const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  const days = (from, to) => Math.max(0, Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000));
+  const fmt = (d) =>
+    new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const days = (from, to) =>
+    Math.max(0, Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000));
   if (!i.createdAt) return '';
   const today = new Date().toISOString().slice(0, 10);
   const added = `Added ${esc(fmt(i.createdAt))}`;
@@ -273,13 +362,17 @@ function studentSuccessAssignments(studentId, { mode = 'admin' } = {}) {
     <div class="panel"><div class="panel-header"><h3>Homework & Assignments — ${esc(student?.name)}</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Assignment</th><th>Subject</th><th>Due</th><th>Status</th><th>Grade</th>${mode === 'admin' || mode === 'student' ? '<th></th>' : ''}</tr></thead>
-      <tbody>${assignments.map((a) => {
-        const sub = a.submissions?.[studentId] || { status: 'pending' };
-        return `<tr><td>${esc(a.title)}</td><td>${esc(a.subject)}</td><td>${esc(a.dueDate)}</td>
+      <tbody>${
+        assignments
+          .map((a) => {
+            const sub = a.submissions?.[studentId] || { status: 'pending' };
+            return `<tr><td>${esc(a.title)}</td><td>${esc(a.subject)}</td><td>${esc(a.dueDate)}</td>
           <td><span class="badge ${sub.status === 'submitted' ? 'badge-green' : sub.status === 'late' ? 'badge-red' : 'badge-orange'}">${esc(sub.status)}</span></td>
           <td>${esc(sub.grade || '—')}</td>
           ${mode === 'admin' || mode === 'student' ? `<td>${actionCell(a, sub)}</td>` : ''}</tr>`;
-      }).join('') || `<tr><td colspan="${mode === 'admin' || mode === 'student' ? 6 : 5}">No assignments</td></tr>`}</tbody></table>
+          })
+          .join('') || `<tr><td colspan="${mode === 'admin' || mode === 'student' ? 6 : 5}">No assignments</td></tr>`
+      }</tbody></table>
     </div></div>`;
 }
 
@@ -326,21 +419,22 @@ function renderTutorHub() {
   }
   const students = getStudents();
   const linkedTeacherId = getLinkedTeacherId();
-  const sel = (linkedTeacherId && teachers.some((t) => t.id === linkedTeacherId))
-    ? linkedTeacherId
-    : (teachers[0]?.id || '');
+  const sel =
+    linkedTeacherId && teachers.some((t) => t.id === linkedTeacherId) ? linkedTeacherId : teachers[0]?.id || '';
   const studentSel = students[0]?.id || '';
-  const manage = canManageStudentSuccess()
-    ? studentSuccessManageToolbar(students, studentSel, 'tutorStudent')
-    : '';
+  const manage = canManageStudentSuccess() ? studentSuccessManageToolbar(students, studentSel, 'tutorStudent') : '';
   return `
-    <div class="vision-banner"><h3>${selfOnly ? 'My Teaching Workspace' : 'Tutor Success Platform'}</h3><p>${selfOnly
-      ? 'Your performance, lesson plans, homework to review, schedule, and professional development.'
-      : 'Performance insights, lesson planning, homework review, schedule, and professional development — all in one tutor workspace.'}</p></div>
+    <div class="vision-banner"><h3>${selfOnly ? 'My Teaching Workspace' : 'Tutor Success Platform'}</h3><p>${
+      selfOnly
+        ? 'Your performance, lesson plans, homework to review, schedule, and professional development.'
+        : 'Performance insights, lesson planning, homework review, schedule, and professional development — all in one tutor workspace.'
+    }</p></div>
     <div class="toolbar">
-      ${selfOnly
-        ? `<input type="hidden" id="tutorSel" value="${esc(sel)}"><strong>${esc(teachers[0].name)}</strong>`
-        : `<select id="tutorSel">${teachers.map((t) => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}
+      ${
+        selfOnly
+          ? `<input type="hidden" id="tutorSel" value="${esc(sel)}"><strong>${esc(teachers[0].name)}</strong>`
+          : `<select id="tutorSel">${teachers.map((t) => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`
+      }
       <button class="btn btn-primary" data-action="gen-lesson">AI Lesson Plan</button>
       <button class="btn btn-secondary" data-action="add-lesson">+ Lesson Plan</button>
     </div>
@@ -385,9 +479,15 @@ function tutorOverview(selectedId) {
       <div class="panel-header"><h3>${selfOnly ? 'My summary' : 'All Tutors'}</h3></div>
       <div class="panel-body table-wrap">
         <table><thead><tr><th>Tutor</th><th>Subjects</th><th>Batches</th><th>Students</th><th>Score</th><th>Pending Review</th><th>Upcoming</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr data-tutor-row="${esc(r.id)}" style="cursor:pointer">
+        <tbody>${
+          rows
+            .map(
+              (r) => `<tr data-tutor-row="${esc(r.id)}" style="cursor:pointer">
           <td>${esc(r.name)}</td><td>${esc(r.subjects || '—')}</td><td>${esc(r.batches)}</td><td>${esc(r.students)}</td>
-          <td><strong>${esc(r.score)}</strong></td><td>${esc(r.pendingReview || '—')}</td><td>${esc(r.upcoming)}</td></tr>`).join('') || '<tr><td colspan="7">No tutors</td></tr>'}</tbody></table>
+          <td><strong>${esc(r.score)}</strong></td><td>${esc(r.pendingReview || '—')}</td><td>${esc(r.upcoming)}</td></tr>`,
+            )
+            .join('') || '<tr><td colspan="7">No tutors</td></tr>'
+        }</tbody></table>
       </div>
     </div>
     <div id="tutorDetail">${tutorProfileCard(detailId)}</div>`;
@@ -397,11 +497,15 @@ function availabilitySlotsDisplayHtml(slots) {
   if (!slots?.length) {
     return '<p class="empty-state" style="padding:8px 0">No availability slots yet.</p>';
   }
-  return `<ul class="avail-slots-list">${slots.map((s, i) => `
+  return `<ul class="avail-slots-list">${slots
+    .map(
+      (s, i) => `
     <li class="avail-slot-item">
       <span class="avail-slot-label">Slot ${i + 1}</span>
       <span>${formatTutorAvailabilitySummary({ slots: [s] })}</span>
-    </li>`).join('')}</ul>`;
+    </li>`,
+    )
+    .join('')}</ul>`;
 }
 
 function tutorProfileCard(teacherId) {
@@ -455,7 +559,10 @@ function tutorLessonsView(teacherId) {
   const plans = getLessonPlans(teacherId);
   return `
     <div class="panel"><div class="panel-header"><h3>Lesson Plans</h3></div><div class="panel-body">
-      ${plans.map((lp) => `
+      ${
+        plans
+          .map(
+            (lp) => `
         <div class="batch-card" style="margin-bottom:10px">
           <h4>${esc(lp.topic)} · ${esc(lp.date)}</h4>
           <div class="meta">${esc(getBatch(lp.batchId)?.name || '')} · <span class="badge ${lp.status === 'delivered' ? 'badge-green' : lp.status === 'ready' ? 'badge-orange' : 'badge-gray'}">${esc(lp.status)}</span></div>
@@ -467,7 +574,10 @@ function tutorLessonsView(teacherId) {
             <button class="btn btn-sm btn-secondary" data-action="view-lesson" data-id="${esc(lp.id)}">View</button>
             <button class="btn btn-sm btn-danger" data-action="del-lesson" data-id="${esc(lp.id)}">Delete</button>
           </div>
-        </div>`).join('') || '<p class="empty-state">No lesson plans yet — use AI or add manually.</p>'}
+        </div>`,
+          )
+          .join('') || '<p class="empty-state">No lesson plans yet — use AI or add manually.</p>'
+      }
     </div></div>`;
 }
 
@@ -479,19 +589,29 @@ function tutorHomeworkView(teacherId) {
     <div class="panel"><div class="panel-header"><h3>Pending Review (${esc(toReview.length)})</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Student</th><th>Assignment</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
-      <tbody>${toReview.map((item) => `<tr>
+      <tbody>${
+        toReview
+          .map(
+            (item) => `<tr>
         <td>${esc(item.studentName)}</td><td>${esc(item.assignmentTitle)}</td>
         <td><span class="badge badge-orange">${esc(item.status)}</span></td><td>${esc(item.submittedAt || '—')}</td>
         <td><button class="btn btn-sm btn-primary" data-action="grade-hw-tutor" data-aid="${esc(item.assignmentId)}" data-sid="${esc(item.studentId)}">Grade</button></td>
-      </tr>`).join('') || '<tr><td colspan="5">All caught up — no submissions waiting</td></tr>'}</tbody></table>
+      </tr>`,
+          )
+          .join('') || '<tr><td colspan="5">All caught up — no submissions waiting</td></tr>'
+      }</tbody></table>
     </div></div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>All Assignments</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Assignment</th><th>Batch</th><th>Due</th><th>Pending</th></tr></thead>
-      <tbody>${allHw.map((a) => {
-        const pending = Object.values(a.submissions || {}).filter((s) => s.status !== 'submitted').length;
-        return `<tr><td>${esc(a.title)}</td><td>${esc(getBatch(a.batchId)?.name)}</td><td>${esc(a.dueDate)}</td><td>${pending}</td></tr>`;
-      }).join('') || '<tr><td colspan="4">No homework assigned</td></tr>'}</tbody></table>
+      <tbody>${
+        allHw
+          .map((a) => {
+            const pending = Object.values(a.submissions || {}).filter((s) => s.status !== 'submitted').length;
+            return `<tr><td>${esc(a.title)}</td><td>${esc(getBatch(a.batchId)?.name)}</td><td>${esc(a.dueDate)}</td><td>${pending}</td></tr>`;
+          })
+          .join('') || '<tr><td colspan="4">No homework assigned</td></tr>'
+      }</tbody></table>
     </div></div>`;
 }
 
@@ -503,9 +623,17 @@ function tutorScheduleView(teacherId) {
     <div class="grid-2">
       <div class="panel"><div class="panel-header"><h3>Upcoming Classes — ${esc(teacher?.name || '')}</h3></div>
       <div class="panel-body">
-        ${schedule.length ? schedule.map((s) => `
+        ${
+          schedule.length
+            ? schedule
+                .map(
+                  (s) => `
           <div class="session-row"><div class="session-info"><h4>${esc(s.topic)}</h4><p>${esc(s.batchName)} · ${esc(s.date)} · ${formatTime(s.startTime)}</p></div>
-          <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join</a></div>`).join('') : '<p class="empty-state">No upcoming classes scheduled</p>'}
+          <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join</a></div>`,
+                )
+                .join('')
+            : '<p class="empty-state">No upcoming classes scheduled</p>'
+        }
       </div></div>
       <div class="panel"><div class="panel-header"><h3>Availability</h3><button class="btn btn-sm btn-secondary" data-action="edit-avail">Manage slots</button></div>
       <div class="panel-body">
@@ -522,17 +650,20 @@ function tutorPublicProfileView(teacherId) {
   const admin = !tutorSelfOnly();
   const reviews = getTutorReviews(teacherId);
   const { rating, count } = reviewSummary(reviews);
-  const pendingNote = teacher.profileStatus === 'pending'
-    ? `<p class="meta">${admin ? 'This tutor submitted changes. Open the profile to review and publish them.' : 'Your changes are waiting for your center admin to publish them.'}</p>`
-    : '';
+  const pendingNote =
+    teacher.profileStatus === 'pending'
+      ? `<p class="meta">${admin ? 'This tutor submitted changes. Open the profile to review and publish them.' : 'Your changes are waiting for your center admin to publish them.'}</p>`
+      : '';
   return `
     <div class="panel"><div class="panel-header"><h3>Marketplace profile ${profileStatusBadge(teacher)}</h3>
       <button class="btn btn-primary btn-sm" data-action="edit-tutor-profile">${admin ? 'Edit & publish' : 'Edit my profile'}</button></div>
       <div class="panel-body">
         ${pendingNote}
-        ${teacher.publicProfile
-          ? `<p class="meta">This is what parents see on the marketplace:</p>${tutorProfileHtml({ ...teacher, rating, reviewCount: count, reviews: [] })}`
-          : `<p class="empty-state">${admin ? 'Not published yet.' : 'Add your certificates, awards and anything else parents should know, then submit it for your center admin to publish.'}</p>`}
+        ${
+          teacher.publicProfile
+            ? `<p class="meta">This is what parents see on the marketplace:</p>${tutorProfileHtml({ ...teacher, rating, reviewCount: count, reviews: [] })}`
+            : `<p class="empty-state">${admin ? 'Not published yet.' : 'Add your certificates, awards and anything else parents should know, then submit it for your center admin to publish.'}</p>`
+        }
       </div></div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>Parent reviews ${rating ? `· ${stars(rating)} ${esc(rating)}` : ''}</h3></div>
       <div class="panel-body">${reviewListHtml(reviews, { canHide: admin })}</div></div>`;
@@ -542,7 +673,8 @@ function reviewListHtml(reviews, { canHide = false, showTeacher = false } = {}) 
   if (!reviews.length) return '<p class="empty-state">No reviews yet.</p>';
   return [...reviews]
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-    .map((r) => `
+    .map(
+      (r) => `
       <div class="tutor-review${r.status === 'hidden' ? ' tutor-review-hidden' : ''}">
         <div>${stars(r.rating)} <strong>${esc(r.parentName || 'Parent')}</strong>
           ${showTeacher ? `<span class="meta">for ${esc(getTeacher(r.teacherId)?.name || 'tutor')}</span>` : ''}
@@ -551,7 +683,9 @@ function reviewListHtml(reviews, { canHide = false, showTeacher = false } = {}) 
           ${canHide ? `<button class="btn btn-sm btn-ghost" data-action="toggle-review" data-id="${esc(r.id)}" data-show="${r.status === 'hidden' ? '1' : ''}">${r.status === 'hidden' ? 'Show' : 'Hide'}</button>` : ''}
         </div>
         ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
-      </div>`).join('');
+      </div>`,
+    )
+    .join('');
 }
 
 export { reviewListHtml };
@@ -611,9 +745,11 @@ function renderParentPortal() {
   const preview = isParentPreview();
   return `
     <div id="parentPortalRoot">
-    ${preview
-      ? `<div class="parent-preview-banner" id="parentPreviewBanner">${parentPreviewBannerText(sel)}</div>`
-      : '<div class="vision-banner"><h3>Parent Experience Portal</h3><p>Real-time visibility into your child\'s classes, progress, homework, attendance, and teacher communication.</p></div>'}
+    ${
+      preview
+        ? `<div class="parent-preview-banner" id="parentPreviewBanner">${parentPreviewBannerText(sel)}</div>`
+        : '<div class="vision-banner"><h3>Parent Experience Portal</h3><p>Real-time visibility into your child\'s classes, progress, homework, attendance, and teacher communication.</p></div>'
+    }
     <div class="toolbar">
       <label>Viewing as parent of:</label>
       <select id="parentStudent">${students.map((s) => `<option value="${esc(s.id)}" ${s.id === sel ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
@@ -651,7 +787,9 @@ function parentHomeView(studentId) {
   const { student, success, batch, teacher, upcoming, pendingHw, certificates } = dash;
   const fees = getStudentFeeSummary(studentId);
   const billing = getBillingSettings();
-  const feeAlert = fees.outstanding > 0 ? `
+  const feeAlert =
+    fees.outstanding > 0
+      ? `
     <div class="panel parent-fee-alert" style="margin-top:16px">
       <div class="panel-header"><h3>Fee due</h3><button class="btn btn-sm btn-secondary" data-parent-tab-link="fees">View all invoices</button></div>
       <div class="panel-body">
@@ -663,7 +801,8 @@ function parentHomeView(studentId) {
         ${fees.nextDue && canParentReportPayment(fees.nextDue) ? `<button class="btn btn-primary" style="margin-top:12px" data-action="parent-report-payment" data-id="${esc(fees.nextDue.id)}">I've paid — notify center</button>` : ''}
         ${fees.nextDue?.status === 'payment_reported' ? `<p style="margin-top:10px;font-size:0.88rem;color:var(--text-muted)">Payment reported — center will confirm shortly.</p>` : ''}
       </div>
-    </div>` : '';
+    </div>`
+      : '';
   return `
     <div class="stats-grid">
       <div class="stat-card"><div class="label">Success Score</div><div class="value">${esc(success.score)}</div></div>
@@ -674,8 +813,12 @@ function parentHomeView(studentId) {
     ${feeAlert}
     <div class="grid-2" style="margin-top:16px">
       <div class="panel"><div class="panel-header"><h3>Next Class</h3></div><div class="panel-body">
-        ${upcoming[0] ? `<div class="session-row"><div class="session-info"><h4>${esc(upcoming[0].topic)}</h4><p>${esc(batch?.name)} · ${esc(upcoming[0].date)} · ${formatTime(upcoming[0].startTime)}</p></div>
-        <a href="${safeUrl(upcoming[0].meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Class</a></div>` : '<p>No class scheduled soon</p>'}
+        ${
+          upcoming[0]
+            ? `<div class="session-row"><div class="session-info"><h4>${esc(upcoming[0].topic)}</h4><p>${esc(batch?.name)} · ${esc(upcoming[0].date)} · ${formatTime(upcoming[0].startTime)}</p></div>
+        <a href="${safeUrl(upcoming[0].meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Class</a></div>`
+            : '<p>No class scheduled soon</p>'
+        }
       </div></div>
       <div class="panel"><div class="panel-header"><h3>Recent Activity</h3></div><div class="panel-body">
         ${dash.journey.map((e) => `<div class="session-row"><div class="session-info"><h4>${esc(e.icon)} ${esc(e.label)}</h4><p>${esc(e.date)}</p></div></div>`).join('') || '<p>No recent activity</p>'}
@@ -743,13 +886,17 @@ function parentHomeworkView(studentId) {
     <div class="panel"><div class="panel-header"><h3>Homework — ${esc(dash.student.name)}</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Assignment</th><th>Subject</th><th>Due</th><th>Status</th><th>Grade</th><th></th></tr></thead>
-      <tbody>${dash.assignments.map((a) => {
-        const sub = a.submissions?.[studentId] || { status: 'pending' };
-        return `<tr><td>${esc(a.title)}</td><td>${esc(a.subject)}</td><td>${esc(a.dueDate)}</td>
+      <tbody>${
+        dash.assignments
+          .map((a) => {
+            const sub = a.submissions?.[studentId] || { status: 'pending' };
+            return `<tr><td>${esc(a.title)}</td><td>${esc(a.subject)}</td><td>${esc(a.dueDate)}</td>
           <td><span class="badge ${sub.status === 'submitted' ? 'badge-green' : sub.status === 'late' ? 'badge-red' : 'badge-orange'}">${esc(sub.status)}</span></td>
           <td>${esc(sub.grade || '—')}</td>
           <td>${sub.status === 'pending' ? `<button class="btn btn-sm btn-primary" data-action="parent-submit-hw" data-id="${esc(a.id)}">Mark submitted</button>` : ''}</td></tr>`;
-      }).join('') || '<tr><td colspan="6">No homework</td></tr>'}</tbody></table>
+          })
+          .join('') || '<tr><td colspan="6">No homework</td></tr>'
+      }</tbody></table>
     </div></div>`;
 }
 
@@ -794,24 +941,32 @@ function parentFeesView(studentId) {
       <div class="stat-card"><div class="label">Overdue</div><div class="value">${esc(fees.overdue.length)}</div></div>
       <div class="stat-card"><div class="label">Paid invoices</div><div class="value">${esc(fees.invoices.filter((i) => i.status === 'paid').length)}</div></div>
     </div>
-    ${billing.upiId || billing.bankDetails ? `<div class="panel" style="margin-top:16px"><div class="panel-header"><h3>How to pay</h3></div><div class="panel-body">
+    ${
+      billing.upiId || billing.bankDetails
+        ? `<div class="panel" style="margin-top:16px"><div class="panel-header"><h3>How to pay</h3></div><div class="panel-body">
       ${billing.upiId ? `<p><strong>UPI:</strong> ${esc(billing.upiId)}</p>` : ''}
       ${billing.bankDetails ? `<p style="margin-top:8px;font-size:0.88rem;color:var(--text-muted)">${esc(billing.bankDetails)}</p>` : ''}
       <p style="margin-top:10px;font-size:0.82rem;color:var(--text-muted)">After paying offline, tap <strong>I've paid — notify center</strong>. The center verifies and confirms in Tutorsala.</p>
-    </div></div>` : ''}
+    </div></div>`
+        : ''
+    }
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>Invoices — ${esc(student?.name || 'Student')}</h3></div>
     <div class="panel-body table-wrap">
       <table class="invoice-table">
         <thead><tr><th>Invoice</th><th>Batch</th><th>Period</th><th>Amount</th><th>Due</th><th>Status</th><th></th></tr></thead>
-        <tbody>${fees.invoices.map((inv) => `<tr>
+        <tbody>${fees.invoices
+          .map(
+            (inv) => `<tr>
           <td><strong>${esc(inv.invoiceNumber)}</strong></td>
           <td>${esc(inv.batchName)}</td>
           <td>${inv.periodLabel || inv.periodStart?.slice(0, 7)}</td>
           <td>₹${inv.amount.toLocaleString('en-IN')}</td>
           <td>${esc(inv.dueDate)}</td>
           <td>${parentInvoiceStatusLabel(inv.status)}</td>
-          <td>${canParentReportPayment(inv) ? `<button class="btn btn-sm btn-primary" data-action="parent-report-payment" data-id="${esc(inv.id)}">I've paid — notify center</button>` : (inv.status === 'payment_reported' ? '<small>Awaiting confirmation</small>' : '')}</td>
-        </tr>`).join('')}</tbody>
+          <td>${canParentReportPayment(inv) ? `<button class="btn btn-sm btn-primary" data-action="parent-report-payment" data-id="${esc(inv.id)}">I've paid — notify center</button>` : inv.status === 'payment_reported' ? '<small>Awaiting confirmation</small>' : ''}</td>
+        </tr>`,
+          )
+          .join('')}</tbody>
       </table>
     </div></div>`;
 }
@@ -856,12 +1011,28 @@ function parentMessagesView(studentId) {
   return `
     <div class="grid-2">
       <div class="panel"><div class="panel-header"><h3>Notifications — ${esc(student?.name)}</h3></div>
-      <div class="panel-body">${messages.slice(0, 15).map((m) => `
-        <div class="message-item ${esc(m.status)}"><div class="meta"><span>${esc(m.type || 'update')} · ${esc(m.channel || 'whatsapp')}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div>
-        <div class="body">${esc(m.message.slice(0, 200))}${m.message.length > 200 ? '…' : ''}</div></div>`).join('') || '<p class="empty-state">No messages yet</p>'}
+      <div class="panel-body">${
+        messages
+          .slice(0, 15)
+          .map(
+            (m) => `
+        <div class="message-item ${esc(m.status)}"><div class="meta"><span>${esc(messageLabel(m.type))} · ${esc(channelLabel(m.channel))}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div>
+        <div class="body">${esc(m.message.slice(0, 200))}${m.message.length > 200 ? '…' : ''}</div></div>`,
+          )
+          .join('') || '<p class="empty-state">No messages yet</p>'
+      }
       </div></div>
-      <div class="panel"><div class="panel-header"><h3>Your Inquiries</h3></div>
-      <div class="panel-body">${inquiries.map((q) => `<div class="message-item"><div class="meta"><span>${esc(q.date)}</span><span>${esc(q.status)}</span></div><div class="body">${esc(q.message)}</div></div>`).join('') || '<p class="empty-state">No inquiries sent</p>'}
+      <div class="panel"><div class="panel-header"><h3>Your messages to the centre</h3></div>
+      <div class="panel-body">${
+        inquiries
+          .map(
+            (
+              q,
+            ) => `<div class="message-item"><div class="meta"><span>${esc(q.date)}</span><span>${isInquiryOpen(q) ? 'Waiting for reply' : 'Answered'}</span></div><div class="body">${esc(q.message)}</div>
+        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #2f6b4f)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}</div>`,
+          )
+          .join('') || '<p class="empty-state">No messages sent yet</p>'
+      }
         <textarea id="parentMsgBox" rows="3" placeholder="Message the teacher…" style="margin-top:12px"></textarea>
         <button class="btn btn-primary" style="margin-top:8px" data-action="parent-contact">Send to Teacher</button>
       </div></div>
@@ -888,10 +1059,12 @@ function parentSettingsView(studentId) {
 
 function renderCommHub() {
   const stats = getCommStats();
+  const open = getAllParentInquiries().filter(isInquiryOpen).length;
   return `
     <div class="vision-banner"><h3>Unified Communication Engine</h3><p>One event triggers messages across WhatsApp, email, SMS, and push notifications.</p></div>
     <div class="report-tabs">
       <button class="report-tab active" data-comm-tab="dashboard">Dashboard</button>
+      <button class="report-tab" data-comm-tab="parents">Parent messages${open ? ` (${open})` : ''}</button>
       <button class="report-tab" data-comm-tab="automations">Automations</button>
       <button class="report-tab" data-comm-tab="templates">Templates</button>
       <button class="report-tab" data-comm-tab="channels">Channels</button>
@@ -903,9 +1076,9 @@ function renderCommHub() {
 }
 
 function commDashboardHtml(stats) {
-  const channelCards = Object.entries(stats.byChannel).map(([ch, n]) =>
-    `<div class="stat-card"><div class="label">${ch}</div><div class="value">${n}</div></div>`
-  ).join('');
+  const channelCards = Object.entries(stats.byChannel)
+    .map(([ch, n]) => `<div class="stat-card"><div class="label">${ch}</div><div class="value">${n}</div></div>`)
+    .join('');
   return `
     <div class="stats-grid">
       <div class="stat-card"><div class="label">Total messages</div><div class="value">${esc(stats.total)}</div></div>
@@ -917,14 +1090,44 @@ function commDashboardHtml(stats) {
     <div class="panel-body">${messageLogHtml('', 8)}</div></div>`;
 }
 
+/** Messages parents sent from their portal, with replies. Teachers see their own students' parents. */
+function parentInboxHtml() {
+  const inquiries = getAllParentInquiries();
+  if (!inquiries.length)
+    return '<div class="panel"><div class="panel-body"><p class="empty-state">No messages from parents yet. When a parent writes from their portal, it shows here.</p></div></div>';
+  return `<div class="panel"><div class="panel-header"><h3>Messages from parents</h3></div><div class="panel-body">
+    ${inquiries
+      .map((q) => {
+        const s = getStudent(q.studentId);
+        const parent = q.parentName || s?.parentName || 'Parent';
+        const student = q.studentName || s?.name || 'student';
+        const when = q.createdAt ? new Date(q.createdAt).toLocaleString() : q.date;
+        return `<div class="message-item">
+        <div class="meta"><span><strong>${esc(parent)}</strong> · ${esc(student)}</span><span>${esc(when)} · <span class="badge ${isInquiryOpen(q) ? 'badge-red' : 'badge-green'}">${isInquiryOpen(q) ? 'Needs reply' : 'Answered'}</span></span></div>
+        <div class="body">${esc(q.message)}</div>
+        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #2f6b4f)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}
+        <button class="btn btn-sm btn-primary" style="margin-top:8px" data-action="reply-inquiry" data-id="${esc(q.id)}">Reply</button>
+      </div>`;
+      })
+      .join('')}
+  </div></div>`;
+}
+
 function messageLogHtml(channelFilter, limit = 20) {
   let messages = getMessages();
   if (channelFilter) messages = messages.filter((m) => (m.channel || 'whatsapp') === channelFilter);
-  return `<div class="whatsapp-log">${messages.slice(0, limit).map((m) => `
+  return `<div class="whatsapp-log">${
+    messages
+      .slice(0, limit)
+      .map(
+        (m) => `
     <div class="message-item ${esc(m.status)}">
-      <div class="meta"><span>${esc(m.channel || 'whatsapp')} · ${esc(m.to)} · ${esc(m.type || 'general')}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div>
+      <div class="meta"><span>${esc(channelLabel(m.channel))} · ${esc(m.to)} · ${esc(messageLabel(m.type))}${m.simulated ? ' · simulated (WhatsApp not connected)' : ''}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div>
       <div class="body">${esc(m.message)}</div>
-    </div>`).join('') || '<p class="empty-state">No messages yet</p>'}</div>`;
+    </div>`,
+      )
+      .join('') || '<p class="empty-state">No messages yet</p>'
+  }</div>`;
 }
 
 function automationsHtml(automations, templates) {
@@ -932,21 +1135,29 @@ function automationsHtml(automations, templates) {
     <div class="toolbar"><button class="btn btn-primary" data-action="add-auto">+ Automation</button></div>
     <div class="panel"><div class="panel-header"><h3>Event Automations</h3></div><div class="panel-body table-wrap">
       <table><thead><tr><th>Event</th><th>Channels</th><th>Template</th><th>Status</th><th></th></tr></thead>
-      <tbody>${automations.map((a) => {
-        const tpl = templates.find((t) => t.id === a.templateId);
-        return `<tr><td>${esc(a.event)}</td><td>${a.channels.join(', ')}</td><td>${esc(tpl?.name || '—')}</td><td><span class="badge ${a.enabled ? 'badge-green' : 'badge-gray'}">${a.enabled ? 'Active' : 'Off'}</span></td>
+      <tbody>${automations
+        .map((a) => {
+          const tpl = templates.find((t) => t.id === a.templateId);
+          return `<tr><td>${esc(a.event)}</td><td>${a.channels.join(', ')}</td><td>${esc(tpl?.name || '—')}</td><td><span class="badge ${a.enabled ? 'badge-green' : 'badge-gray'}">${a.enabled ? 'Active' : 'Off'}</span></td>
         <td><button class="btn btn-sm btn-secondary" data-action="toggle-auto" data-id="${esc(a.id)}">${a.enabled ? 'Disable' : 'Enable'}</button>
         <button class="btn btn-sm btn-secondary" data-action="edit-auto" data-id="${esc(a.id)}">Edit</button></td></tr>`;
-      }).join('')}</tbody></table>
+        })
+        .join('')}</tbody></table>
     </div></div>`;
 }
 
 function templatesHtml(templates) {
   return `<div class="toolbar"><button class="btn btn-primary" data-action="add-tpl">+ Template</button></div>
   <div class="panel"><div class="panel-header"><h3>Message Templates</h3></div><div class="panel-body">
-    ${templates.map((t) => `<div class="message-item"><div class="meta"><span>${esc(t.name)} · ${esc(t.channel)}</span><span>${esc(t.event)}</span>
+    ${templates
+      .map(
+        (
+          t,
+        ) => `<div class="message-item"><div class="meta"><span>${esc(t.name)} · ${esc(t.channel)}</span><span>${esc(t.event)}</span>
       <button class="btn btn-sm btn-secondary" data-action="edit-tpl" data-id="${esc(t.id)}">Edit</button></div>
-      <div class="body">${esc(t.body)}</div></div>`).join('')}
+      <div class="body">${esc(t.body)}</div></div>`,
+      )
+      .join('')}
   </div></div>`;
 }
 
@@ -966,10 +1177,12 @@ function channelsHtml() {
     </div>
     <button class="btn btn-primary" style="margin-top:12px" data-action="save-comm-settings">Save Settings</button>
     <div class="card-grid" style="margin-top:20px">
-      ${['WhatsApp', 'Email', 'SMS', 'Push', 'Voice'].map((ch, i) => {
-        const enabled = [true, s.emailEnabled, s.smsEnabled, s.pushEnabled, s.voiceEnabled][i];
-        return `<div class="batch-card"><h4>${ch}</h4><span class="badge ${enabled ? 'badge-green' : 'badge-gray'}">${enabled ? 'Ready' : 'Disabled'}</span></div>`;
-      }).join('')}
+      ${['WhatsApp', 'Email', 'SMS', 'Push', 'Voice']
+        .map((ch, i) => {
+          const enabled = [true, s.emailEnabled, s.smsEnabled, s.pushEnabled, s.voiceEnabled][i];
+          return `<div class="batch-card"><h4>${ch}</h4><span class="badge ${enabled ? 'badge-green' : 'badge-gray'}">${enabled ? 'Ready' : 'Disabled'}</span></div>`;
+        })
+        .join('')}
     </div>
   </div></div>`;
 }
@@ -1050,12 +1263,16 @@ function mpConnectionsHtml() {
     <div class="panel" style="margin-top:12px"><div class="panel-header"><h3>Connected tools</h3></div>
     <div class="panel-body">
       <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px">Link the apps you already use for teaching and parent communication. Tutorsala handles scheduling and ops — not lesson content.</p>
-      <div class="card-grid">${sdks.map((s) => `
+      <div class="card-grid">${sdks
+        .map(
+          (s) => `
         <div class="batch-card"><h4>${esc(s.name)}</h4><div class="meta">v${esc(s.version)}</div>
         <p style="font-size:0.78rem;margin:8px 0;color:var(--text-muted)">${esc(s.command)}</p>
         <span class="badge ${s.installed ? 'badge-green' : 'badge-gray'}">${s.installed ? 'Connected' : 'Not connected'}</span>
         <button class="btn btn-sm btn-secondary" style="margin-top:8px" data-action="toggle-sdk" data-id="${esc(s.id)}">${s.installed ? 'Disconnect' : 'Connect'}</button>
-        </div>`).join('')}</div>
+        </div>`,
+        )
+        .join('')}</div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-top:14px">OpenAI and WhatsApp credentials are configured in <strong>Settings</strong>.</p>
     </div></div>`;
 }
@@ -1067,7 +1284,10 @@ function mpTabContent(tab) {
 }
 
 function marketplaceCards(items, showUninstall = false) {
-  return items.map((i) => `
+  return (
+    items
+      .map(
+        (i) => `
     <div class="batch-card">
       <div class="meta">${getMarketplaceTypeLabel(i.type)} · ★ ${esc(i.rating)} · ${esc(i.installs)} academies</div>
       <h4>${esc(i.title)}</h4>
@@ -1079,13 +1299,18 @@ function marketplaceCards(items, showUninstall = false) {
         <button class="btn btn-sm btn-secondary" data-action="view-mp" data-id="${esc(i.id)}">Details</button>
         ${i.type !== 'partner' ? `<button class="btn btn-sm btn-secondary" data-action="rate-mp" data-id="${esc(i.id)}">Rate</button>` : ''}
       </div>
-    </div>`).join('') || '<p class="empty-state">No items match your search.</p>';
+    </div>`,
+      )
+      .join('') || '<p class="empty-state">No items match your search.</p>'
+  );
 }
 
 function getManageStudentId() {
-  return document.getElementById('ssStudent')?.value
-    || document.getElementById('tutorStudent')?.value
-    || getStudents()[0]?.id;
+  return (
+    document.getElementById('ssStudent')?.value ||
+    document.getElementById('tutorStudent')?.value ||
+    getStudents()[0]?.id
+  );
 }
 
 function bindStudentSuccessManageActions({ showModal, closeModal, toast, refresh, studentId = getManageStudentId }) {
@@ -1101,9 +1326,23 @@ function bindStudentSuccessManageActions({ showModal, closeModal, toast, refresh
       </div>`,
       footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveFb">Save & Notify Parent</button>`,
       onMount: () => {
-        document.getElementById('saveFb').onclick = () => {
-          saveFeedback({ studentId: sid, teacherId: document.getElementById('fbTeacher').value, message: document.getElementById('fbMsg').value.trim(), type: document.getElementById('fbType').value });
-          closeModal(); toast('Feedback saved — parent notified via comm engine', 'success'); refresh();
+        document.getElementById('saveFb').onclick = async () => {
+          const message = document.getElementById('fbMsg').value.trim();
+          if (!message) return toast('Write the feedback first', 'error');
+          const { results } = await saveFeedback({
+            studentId: sid,
+            teacherId: document.getElementById('fbTeacher').value,
+            message,
+            type: document.getElementById('fbType').value,
+          });
+          closeModal();
+          toast(
+            results.length
+              ? `Feedback saved — parent notified (${results.length} message${results.length === 1 ? '' : 's'})`
+              : 'Feedback saved — no parent message sent (no parent phone or feedback alerts are off)',
+            'success',
+          );
+          refresh();
         };
       },
     });
@@ -1123,8 +1362,17 @@ function bindStudentSuccessManageActions({ showModal, closeModal, toast, refresh
       footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveHw">Save</button>`,
       onMount: () => {
         document.getElementById('saveHw').onclick = () => {
-          saveAssignment({ title: document.getElementById('hwTitle').value.trim(), batchId: document.getElementById('hwBatch').value, subject: document.getElementById('hwSubject').value.trim(), dueDate: document.getElementById('hwDue').value, description: document.getElementById('hwDesc').value.trim(), submissions: {} });
-          closeModal(); toast('Assignment created', 'success'); refresh();
+          saveAssignment({
+            title: document.getElementById('hwTitle').value.trim(),
+            batchId: document.getElementById('hwBatch').value,
+            subject: document.getElementById('hwSubject').value.trim(),
+            dueDate: document.getElementById('hwDue').value,
+            description: document.getElementById('hwDesc').value.trim(),
+            submissions: {},
+          });
+          closeModal();
+          toast('Assignment created', 'success');
+          refresh();
         };
       },
     });
@@ -1199,7 +1447,10 @@ function bindStudentSuccessEvents({ showModal, closeModal, toast, refresh }) {
   document.querySelector('[data-action="apply-intervention"]')?.addEventListener('click', () => {
     const { created, skipped } = applyInterventionPlan(studentId());
     if (created.length) {
-      toast(`${created.length} new intervention(s) added${skipped.length ? ` · ${skipped.length} already open` : ''}`, 'success');
+      toast(
+        `${created.length} new intervention(s) added${skipped.length ? ` · ${skipped.length} already open` : ''}`,
+        'success',
+      );
     } else {
       toast('No new issues — the existing plans are still active', 'info');
     }
@@ -1207,11 +1458,19 @@ function bindStudentSuccessEvents({ showModal, closeModal, toast, refresh }) {
   });
 
   document.querySelectorAll('[data-action="resolve-int"]').forEach((btn) => {
-    btn.addEventListener('click', () => { resolveIntervention(btn.dataset.id); toast('Intervention resolved', 'success'); refresh(); });
+    btn.addEventListener('click', () => {
+      resolveIntervention(btn.dataset.id);
+      toast('Intervention resolved', 'success');
+      refresh();
+    });
   });
 
   document.querySelectorAll('[data-action="submit-hw"]').forEach((btn) => {
-    btn.addEventListener('click', () => { submitAssignment(btn.dataset.id, studentId()); toast('Assignment submitted', 'success'); refresh(); });
+    btn.addEventListener('click', () => {
+      submitAssignment(btn.dataset.id, studentId());
+      toast('Assignment submitted', 'success');
+      refresh();
+    });
   });
 
   document.querySelectorAll('[data-action="grade-hw"]').forEach((btn) => {
@@ -1244,11 +1503,15 @@ function openManageAvailabilityModal(tid, { showModal, closeModal, toast, refres
       el.innerHTML = '<p class="empty-state" style="padding:8px 0">No slots yet — add one below.</p>';
       return;
     }
-    el.innerHTML = draftSlots.map((s, i) => `
+    el.innerHTML = draftSlots
+      .map(
+        (s, i) => `
       <div class="avail-slot-item avail-slot-edit-row">
         <div><strong>Slot ${i + 1}</strong> · ${formatTutorAvailabilitySummary({ slots: [s] })}</div>
         <button type="button" class="btn btn-sm btn-ghost" data-remove-slot="${i}">Remove</button>
-      </div>`).join('');
+      </div>`,
+      )
+      .join('');
     el.querySelectorAll('[data-remove-slot]').forEach((btn) => {
       btn.addEventListener('click', () => {
         draftSlots.splice(Number(btn.dataset.removeSlot), 1);
@@ -1323,7 +1586,11 @@ function bindTutorHubEvents({ showModal, closeModal, toast, refresh }) {
   });
 
   document.querySelector('[data-action="edit-tutor-profile"]')?.addEventListener('click', () => {
-    openProfileEditorModal(teacherId(), { showModal, closeModal, toast }, { canPublish: !tutorSelfOnly(), onChange: reloadTab });
+    openProfileEditorModal(
+      teacherId(),
+      { showModal, closeModal, toast },
+      { canPublish: !tutorSelfOnly(), onChange: reloadTab },
+    );
   });
   document.querySelectorAll('[data-action="toggle-review"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1347,7 +1614,14 @@ function bindTutorHubEvents({ showModal, closeModal, toast, refresh }) {
     const ai = generateLessonPlanAI(topic);
     const tid = teacherId();
     const batches = getBatches().filter((b) => b.teacherId === tid);
-    saveLessonPlan({ teacherId: tid, batchId: batches[0]?.id, date: new Date().toISOString().slice(0, 10), topic, ...ai, status: 'ready' });
+    saveLessonPlan({
+      teacherId: tid,
+      batchId: batches[0]?.id,
+      date: new Date().toISOString().slice(0, 10),
+      topic,
+      ...ai,
+      status: 'ready',
+    });
     toast('AI lesson plan generated', 'success');
     refresh();
   });
@@ -1356,7 +1630,8 @@ function bindTutorHubEvents({ showModal, closeModal, toast, refresh }) {
     const tid = teacherId();
     const batches = getBatches().filter((b) => b.teacherId === tid);
     showModal({
-      title: 'New Lesson Plan', wide: true,
+      title: 'New Lesson Plan',
+      wide: true,
       body: `<div class="form-grid">
         <div class="form-group"><label>Topic</label><input id="lpTopic"></div>
         <div class="form-group"><label>Date</label><input type="date" id="lpDate"></div>
@@ -1368,19 +1643,39 @@ function bindTutorHubEvents({ showModal, closeModal, toast, refresh }) {
       footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveLp">Save</button>`,
       onMount: () => {
         document.getElementById('saveLp').onclick = () => {
-          saveLessonPlan({ teacherId: tid, batchId: document.getElementById('lpBatch').value, date: document.getElementById('lpDate').value, topic: document.getElementById('lpTopic').value.trim(), objectives: document.getElementById('lpObj').value, activities: document.getElementById('lpAct').value, homework: document.getElementById('lpHw').value, quiz: '', status: 'draft' });
-          closeModal(); toast('Lesson plan saved', 'success'); refresh();
+          saveLessonPlan({
+            teacherId: tid,
+            batchId: document.getElementById('lpBatch').value,
+            date: document.getElementById('lpDate').value,
+            topic: document.getElementById('lpTopic').value.trim(),
+            objectives: document.getElementById('lpObj').value,
+            activities: document.getElementById('lpAct').value,
+            homework: document.getElementById('lpHw').value,
+            quiz: '',
+            status: 'draft',
+          });
+          closeModal();
+          toast('Lesson plan saved', 'success');
+          refresh();
         };
       },
     });
   });
 
   document.querySelectorAll('[data-action="del-lesson"]').forEach((btn) => {
-    btn.addEventListener('click', () => { deleteLessonPlan(btn.dataset.id); toast('Deleted', 'success'); refresh(); });
+    btn.addEventListener('click', () => {
+      deleteLessonPlan(btn.dataset.id);
+      toast('Deleted', 'success');
+      refresh();
+    });
   });
 
   document.querySelectorAll('[data-action="deliver-lesson"]').forEach((btn) => {
-    btn.addEventListener('click', () => { markLessonPlanDelivered(btn.dataset.id); toast('Lesson marked as delivered', 'success'); refresh(); });
+    btn.addEventListener('click', () => {
+      markLessonPlanDelivered(btn.dataset.id);
+      toast('Lesson marked as delivered', 'success');
+      refresh();
+    });
   });
 
   document.querySelectorAll('[data-action="view-lesson"]').forEach((btn) => {
@@ -1429,8 +1724,16 @@ function bindTutorHubEvents({ showModal, closeModal, toast, refresh }) {
       footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="savePd">Save</button>`,
       onMount: () => {
         document.getElementById('savePd').onclick = () => {
-          saveTutorPdEntry({ teacherId: tid, title: document.getElementById('pdTitle').value.trim(), type: document.getElementById('pdType').value, hours: Number(document.getElementById('pdHours').value) || 0, date: document.getElementById('pdDate').value });
-          closeModal(); toast('PD activity logged', 'success'); refresh();
+          saveTutorPdEntry({
+            teacherId: tid,
+            title: document.getElementById('pdTitle').value.trim(),
+            type: document.getElementById('pdType').value,
+            hours: Number(document.getElementById('pdHours').value) || 0,
+            date: document.getElementById('pdDate').value,
+          });
+          closeModal();
+          toast('PD activity logged', 'success');
+          refresh();
         };
       },
     });
@@ -1468,13 +1771,17 @@ function bindParentPortalEvents({ toast, refresh, showModal, closeModal }) {
     // Second guard: block any click on a parent action, even if a button gets re-enabled.
     if (!root.dataset.previewGuard) {
       root.dataset.previewGuard = '1';
-      root.addEventListener('click', (e) => {
-        if (e.target.closest(PARENT_ACTION_SELECTOR)) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          toast('Preview — only the parent can do this', 'info');
-        }
-      }, true);
+      root.addEventListener(
+        'click',
+        (e) => {
+          if (e.target.closest(PARENT_ACTION_SELECTOR)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            toast('Preview — only the parent can do this', 'info');
+          }
+        },
+        true,
+      );
     }
   }
 
@@ -1553,7 +1860,8 @@ function bindParentPortalEvents({ toast, refresh, showModal, closeModal }) {
   });
 
   const sendParentMessage = async () => {
-    const msg = document.getElementById('parentQuickMsg')?.value.trim() || document.getElementById('parentMsgBox')?.value.trim();
+    const msg =
+      document.getElementById('parentQuickMsg')?.value.trim() || document.getElementById('parentMsgBox')?.value.trim();
     if (!msg) return toast('Enter a message', 'error');
     const results = await contactTeacherFromParent(studentId(), msg);
     toast(`Message sent (${results.length} notification(s))`, 'success');
@@ -1597,13 +1905,22 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
     const templates = getCommTemplates();
     const automations = getCommAutomations();
     const stats = getCommStats();
-    const content = tabName === 'dashboard' ? commDashboardHtml(stats)
-      : tabName === 'templates' ? templatesHtml(templates)
-      : tabName === 'channels' ? channelsHtml()
-      : tabName === 'calendar' ? calendarHtml()
-      : tabName === 'send' ? sendHtml()
-      : tabName === 'log' ? logHtml()
-      : automationsHtml(automations, templates);
+    const content =
+      tabName === 'dashboard'
+        ? commDashboardHtml(stats)
+        : tabName === 'parents'
+          ? parentInboxHtml()
+          : tabName === 'templates'
+            ? templatesHtml(templates)
+            : tabName === 'channels'
+              ? channelsHtml()
+              : tabName === 'calendar'
+                ? calendarHtml()
+                : tabName === 'send'
+                  ? sendHtml()
+                  : tabName === 'log'
+                    ? logHtml()
+                    : automationsHtml(automations, templates);
     document.getElementById('commTabContent').innerHTML = content;
     bindCommHubEvents({ showModal, closeModal, toast, refresh });
   };
@@ -1618,6 +1935,41 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
 
   document.getElementById('commLogFilter')?.addEventListener('change', (e) => {
     document.getElementById('commLogBody').innerHTML = messageLogHtml(e.target.value, 30);
+  });
+
+  document.querySelectorAll('[data-action="reply-inquiry"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inquiry = getAllParentInquiries().find((q) => q.id === btn.dataset.id);
+      if (!inquiry) return toast('Message not found', 'error');
+      showModal({
+        title: `Reply to ${inquiry.parentName || 'parent'}`,
+        body: `<p class="meta" style="margin-top:0">${esc(inquiry.message)}</p>
+          <div class="form-group full"><label>Your reply</label><textarea id="inqReply" rows="4"></textarea></div>`,
+        footer:
+          '<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="inqReplySend">Send reply</button>',
+        onMount: () => {
+          document.getElementById('inqReplySend').onclick = async () => {
+            const text = document.getElementById('inqReply').value.trim();
+            if (!text) return toast('Write a reply first', 'error');
+            const me = getSession();
+            const byName = me?.name || (getEffectiveRole() === 'teacher' ? 'Teacher' : 'Centre');
+            const { ok, results } = await replyToParentInquiry(inquiry.id, text, {
+              byName,
+              byRole: getEffectiveRole(),
+            });
+            if (!ok) return toast('Could not save the reply', 'error');
+            closeModal();
+            toast(
+              results.length
+                ? 'Reply saved and sent to the parent'
+                : 'Reply saved — the parent sees it in their portal',
+              'success',
+            );
+            reloadCommTab('parents');
+          };
+        },
+      });
+    });
   });
 
   document.querySelector('[data-action="save-comm-settings"]')?.addEventListener('click', () => {
@@ -1662,14 +2014,23 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
       body: `<div class="form-grid">
         <div class="form-group"><label>Name</label><input id="tplName"></div>
         <div class="form-group"><label>Channel</label><select id="tplChannel"><option>whatsapp</option><option>email</option><option>sms</option><option>push</option></select></div>
-        <div class="form-group"><label>Event</label><select id="tplEvent">${Object.entries(COMM_EVENTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Event</label><select id="tplEvent">${Object.entries(COMM_EVENTS)
+          .map(([k, v]) => `<option value="${k}">${v}</option>`)
+          .join('')}</select></div>
         <div class="form-group full"><label>Body (use {{placeholders}})</label><textarea id="tplBody" rows="4"></textarea></div>
       </div>`,
       footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveTpl">Save</button>`,
       onMount: () => {
         document.getElementById('saveTpl').onclick = () => {
-          saveCommTemplate({ name: document.getElementById('tplName').value.trim(), channel: document.getElementById('tplChannel').value, event: document.getElementById('tplEvent').value, body: document.getElementById('tplBody').value.trim() });
-          closeModal(); toast('Template saved', 'success'); refresh();
+          saveCommTemplate({
+            name: document.getElementById('tplName').value.trim(),
+            channel: document.getElementById('tplChannel').value,
+            event: document.getElementById('tplEvent').value,
+            body: document.getElementById('tplBody').value.trim(),
+          });
+          closeModal();
+          toast('Template saved', 'success');
+          refresh();
         };
       },
     });
@@ -1689,8 +2050,15 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
         footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveTpl">Save</button>`,
         onMount: () => {
           document.getElementById('saveTpl').onclick = () => {
-            saveCommTemplate({ ...tpl, name: document.getElementById('tplName').value.trim(), channel: document.getElementById('tplChannel').value, body: document.getElementById('tplBody').value.trim() });
-            closeModal(); toast('Template updated', 'success'); refresh();
+            saveCommTemplate({
+              ...tpl,
+              name: document.getElementById('tplName').value.trim(),
+              channel: document.getElementById('tplChannel').value,
+              body: document.getElementById('tplBody').value.trim(),
+            });
+            closeModal();
+            toast('Template updated', 'success');
+            refresh();
           };
         },
       });
@@ -1702,7 +2070,9 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
     showModal({
       title: 'New Automation',
       body: `<div class="form-grid">
-        <div class="form-group"><label>Event</label><select id="autoEvent">${Object.entries(COMM_EVENTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Event</label><select id="autoEvent">${Object.entries(COMM_EVENTS)
+          .map(([k, v]) => `<option value="${k}">${v}</option>`)
+          .join('')}</select></div>
         <div class="form-group"><label>Template</label><select id="autoTpl">${templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
         <div class="form-group full"><label>Channels (comma-separated)</label><input id="autoChannels" value="whatsapp, email"></div>
       </div>`,
@@ -1714,10 +2084,15 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
             event: COMM_EVENTS[eventKey] || eventKey,
             eventKey,
             templateId: document.getElementById('autoTpl').value,
-            channels: document.getElementById('autoChannels').value.split(',').map((s) => s.trim()),
+            channels: document
+              .getElementById('autoChannels')
+              .value.split(',')
+              .map((s) => s.trim()),
             enabled: true,
           });
-          closeModal(); toast('Automation created', 'success'); refresh();
+          closeModal();
+          toast('Automation created', 'success');
+          refresh();
         };
       },
     });
@@ -1736,8 +2111,17 @@ function bindCommHubEvents({ showModal, closeModal, toast, refresh }) {
         footer: `<button class="btn btn-secondary" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="saveAuto">Save</button>`,
         onMount: () => {
           document.getElementById('saveAuto').onclick = () => {
-            saveCommAutomation({ ...auto, channels: document.getElementById('autoChannels').value.split(',').map((s) => s.trim()), enabled: document.getElementById('autoEnabled').checked });
-            closeModal(); toast('Automation updated', 'success'); refresh();
+            saveCommAutomation({
+              ...auto,
+              channels: document
+                .getElementById('autoChannels')
+                .value.split(',')
+                .map((s) => s.trim()),
+              enabled: document.getElementById('autoEnabled').checked,
+            });
+            closeModal();
+            toast('Automation updated', 'success');
+            refresh();
           };
         },
       });
@@ -1835,7 +2219,7 @@ function bindMarketplaceEvents({ showModal, closeModal, toast, refresh, navigate
           <p style="margin-top:12px;font-size:0.82rem;color:var(--text-muted)">${hint}</p>
           ${item.installed ? `<p style="margin-top:12px"><span class="badge badge-green">Connected${item.installedAt ? ' since ' + item.installedAt : ''}</span></p>` : ''}
         </div>`,
-        footer: `<button class="btn btn-secondary" data-modal-cancel>Close</button>${item.type === 'partner' && item.contact ? `<a class="btn btn-secondary" href="mailto:${esc(item.contact)}">Email partner</a>` : ''}${!item.installed ? `<button class="btn btn-primary" id="modalInstallMp">${getMarketplaceActionLabel(item)}</button>` : (item.linkView || item.sdkId ? `<button class="btn btn-primary" id="modalGoMp">Open ${item.linkView === 'commHub' ? 'Communication Hub' : item.linkView === 'schedule' ? 'Class Schedule' : 'Connections'}</button>` : '')}`,
+        footer: `<button class="btn btn-secondary" data-modal-cancel>Close</button>${item.type === 'partner' && item.contact ? `<a class="btn btn-secondary" href="mailto:${esc(item.contact)}">Email partner</a>` : ''}${!item.installed ? `<button class="btn btn-primary" id="modalInstallMp">${getMarketplaceActionLabel(item)}</button>` : item.linkView || item.sdkId ? `<button class="btn btn-primary" id="modalGoMp">Open ${item.linkView === 'commHub' ? 'Communication Hub' : item.linkView === 'schedule' ? 'Class Schedule' : 'Connections'}</button>` : ''}`,
         onMount: () => {
           document.getElementById('modalInstallMp')?.addEventListener('click', () => {
             installMarketplaceItem(item.id);
@@ -1848,7 +2232,9 @@ function bindMarketplaceEvents({ showModal, closeModal, toast, refresh, navigate
             if (item.linkView === 'schedule') navigate?.('schedule');
             else if (item.linkView === 'commHub') navigate?.('commHub');
             else {
-              document.querySelectorAll('[data-mp-tab]').forEach((t) => t.classList.toggle('active', t.dataset.mpTab === 'connections'));
+              document
+                .querySelectorAll('[data-mp-tab]')
+                .forEach((t) => t.classList.toggle('active', t.dataset.mpTab === 'connections'));
               reloadMp('connections');
             }
           });

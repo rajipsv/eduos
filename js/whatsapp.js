@@ -1,12 +1,6 @@
 import { addMessage, getState, isDatabaseMode } from './store.js';
 import { apiFetch } from './api-client.js';
-
-function formatPhone(phone, countryCode) {
-  const digits = String(phone).replace(/\D/g, '');
-  const code = (countryCode || '+91').replace(/\D/g, '');
-  if (digits.startsWith(code)) return digits;
-  return code + digits;
-}
+import { formatPhone } from './comm-rules.js';
 
 export function buildAttendanceMessage(student, batch, date, status) {
   const statusText = { present: 'was present', absent: 'was absent', late: 'arrived late' }[status] || status;
@@ -25,7 +19,7 @@ export function buildTestResultMessage(student, test, score) {
   let remark = 'Keep practicing!';
   if (pct >= 90) remark = 'Excellent performance! 🌟';
   else if (pct >= 75) remark = 'Good work! Keep it up.';
-  else if (pct >= 50) remark = 'Room for improvement — let\'s work together.';
+  else if (pct >= 50) remark = "Room for improvement — let's work together.";
 
   return `Dear ${student.parentName},
 

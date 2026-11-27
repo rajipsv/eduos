@@ -1,6 +1,7 @@
 import { esc, safeUrl } from './html.js';
 import { openStudentImport } from './student-import-view.js';
 import { downloadCenterExport } from './data-export.js';
+import { marksToNotify } from './comm-rules.js';
 import {
   getBatches,
   getBatch,
@@ -79,16 +80,19 @@ import {
   openWhatsAppWeb,
   buildBulkAnnouncement,
 } from './whatsapp.js';
-import {
-  dispatchCommunicationEvent,
-  buildAttendancePayload,
-  buildTestPayload,
-} from './communication.js';
+import { dispatchCommunicationEvent, buildAttendancePayload, buildTestPayload } from './communication.js';
 import { generateInsights, chatWithAI, runAIAction, getAICapabilities } from './ai.js';
 import {
-  generateOwnerDecisions, PLATFORM_LAYERS, CRM_STAGES, CRM_SOURCES,
-  computeBusinessKPIs, getDropoutRiskStudents, getLeadAnalytics, getBatchAnalytics,
-  generateTrendData, generatePredictions,
+  generateOwnerDecisions,
+  PLATFORM_LAYERS,
+  CRM_STAGES,
+  CRM_SOURCES,
+  computeBusinessKPIs,
+  getDropoutRiskStudents,
+  getLeadAnalytics,
+  getBatchAnalytics,
+  generateTrendData,
+  generatePredictions,
 } from './intelligence.js';
 import {
   getAIHistory,
@@ -116,12 +120,24 @@ import { renderWeekCalendarHtml, getMondayOfWeek, addDays } from './schedule-cal
 import { getCrmStats, searchLeads, getStageLabel, formatLeadAge } from './crm.js';
 import { academyBanner, academyStatsGrid } from './academy.js';
 import {
-  renderPlatformDashboard, renderPlatformCenters, renderPlatformCenterDetail, renderPlatformRoadmap,
+  renderPlatformDashboard,
+  renderPlatformCenters,
+  renderPlatformCenterDetail,
+  renderPlatformRoadmap,
   renderPlatformInboundLeads,
-  renderTeacherHome, renderStudentHome, bindPlatformEvents,
+  renderTeacherHome,
+  renderStudentHome,
+  bindPlatformEvents,
 } from './platform-views.js';
 import { renderTuitionMarketplace, bindTuitionMarketplaceEvents } from './tuition-marketplace.js';
-import { getCurrentUser, saveCenterAdminTeacherLink, getEffectiveRole, getActiveCenterId, getSession, getLinkedTeacherId } from './auth.js';
+import {
+  getCurrentUser,
+  saveCenterAdminTeacherLink,
+  getEffectiveRole,
+  getActiveCenterId,
+  getSession,
+  getLinkedTeacherId,
+} from './auth.js';
 import { TUITION_CATEGORIES } from './tuition-categories.js';
 import { openProfileEditorModal, profileStatusBadge, getTutorReviews, setReviewVisible } from './tutor-profile.js';
 import { reviewListHtml } from './layer-views.js';
@@ -138,7 +154,10 @@ export const pageMeta = {
   schedule: { title: 'Class Schedule', subtitle: 'In-app week calendar — cancel, reschedule, notify parents' },
   teachers: { title: 'Teachers', subtitle: 'Tutor roster and batch assignments' },
   students: { title: 'Student Management', subtitle: 'Records, batches, parent contacts' },
-  fees: { title: 'Fees & Invoices', subtitle: 'Monthly tuition billing per student per batch — generate, remind, mark paid' },
+  fees: {
+    title: 'Fees & Invoices',
+    subtitle: 'Monthly tuition billing per student per batch — generate, remind, mark paid',
+  },
   attendance: { title: 'Attendance Tracking', subtitle: 'Daily marking and parent notifications' },
   tests: { title: 'Tests & Marks', subtitle: 'Exam records and parent result sharing' },
   reports: { title: 'Reports', subtitle: 'Student and teacher performance reports' },
@@ -215,7 +234,11 @@ function renderDashboard() {
     <div class="panel" style="margin-bottom:20px">
       <div class="panel-header"><h3>Upcoming Classes</h3><button class="btn btn-sm btn-secondary" data-action="go-schedule">Full Schedule</button></div>
       <div class="panel-body">
-        ${upcoming.length ? upcoming.map((s) => `
+        ${
+          upcoming.length
+            ? upcoming
+                .map(
+                  (s) => `
           <div class="session-row">
             <div class="session-info">
               <h4>${esc(s.topic)}</h4>
@@ -224,7 +247,11 @@ function renderDashboard() {
             <div class="session-actions">
               <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Meeting</a>
             </div>
-          </div>`).join('') : '<p class="empty-state">No upcoming classes — create a batch and generate a schedule.</p>'}
+          </div>`,
+                )
+                .join('')
+            : '<p class="empty-state">No upcoming classes — create a batch and generate a schedule.</p>'
+        }
       </div>
     </div>
     <div class="grid-2">
@@ -235,12 +262,16 @@ function renderDashboard() {
       <div class="panel">
         <div class="panel-header"><h3>Today's Decisions</h3><button class="btn btn-sm btn-secondary" data-action="go-intelligence">View All</button></div>
         <div class="panel-body">
-          ${decisions.map((d) => `
+          ${decisions
+            .map(
+              (d) => `
             <div class="decision-card ${esc(d.priority)}">
               <h4>${esc(d.title)}</h4>
               <p>${esc(d.detail)}</p>
               <button class="btn btn-sm btn-secondary" data-action="go-${esc(d.action)}">${esc(decisionButtonLabel(d.action))}</button>
-            </div>`).join('')}
+            </div>`,
+            )
+            .join('')}
         </div>
       </div>
       <div class="panel">
@@ -258,18 +289,23 @@ function renderDashboard() {
         <table>
           <thead><tr><th>Student</th><th>Batch</th><th>Attendance</th><th>Test Avg</th><th>Parent</th></tr></thead>
           <tbody>
-            ${students.slice(0, 5).map((s) => {
-              const batch = getBatch(s.batchId);
-              const att = getStudentAttendanceStats(s.id);
-              const tests = getStudentTestStats(s.id);
-              return `<tr>
+            ${
+              students
+                .slice(0, 5)
+                .map((s) => {
+                  const batch = getBatch(s.batchId);
+                  const att = getStudentAttendanceStats(s.id);
+                  const tests = getStudentTestStats(s.id);
+                  return `<tr>
                 <td><strong>${esc(s.name)}</strong><br><small>${esc(s.grade)}</small></td>
                 <td>${esc(batch?.name || '—')}</td>
                 <td><span class="badge ${att.rate >= 75 ? 'badge-green' : att.rate >= 50 ? 'badge-orange' : 'badge-red'}">${esc(att.rate)}%</span></td>
                 <td>${tests.avg ? tests.avg + '%' : '—'}</td>
                 <td>${esc(s.parentName)}<br><small>${esc(s.parentPhone)}</small></td>
               </tr>`;
-            }).join('') || '<tr><td colspan="5" class="empty-state">No students yet</td></tr>'}
+                })
+                .join('') || '<tr><td colspan="5" class="empty-state">No students yet</td></tr>'
+            }
           </tbody>
         </table>
       </div>
@@ -316,12 +352,16 @@ function biDecisionsHtml() {
       <div class="panel-header"><h3>Today's Priority Decisions</h3></div>
       <div class="panel-body">
         <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px">Worked out from your live data. Each card clears by itself once the issue is fixed.</p>
-        ${decisions.map((d) => `
+        ${decisions
+          .map(
+            (d) => `
           <div class="decision-card ${esc(d.priority)}">
             <h4>${esc(d.title)}</h4>
             <p>${esc(d.detail)}</p>
             <button class="btn btn-sm btn-primary" data-action="go-${esc(d.action)}">${esc(decisionButtonLabel(d.action))}</button>
-          </div>`).join('')}
+          </div>`,
+          )
+          .join('')}
       </div>
     </div>`;
 }
@@ -367,20 +407,28 @@ function biPredictionsHtml() {
   const atRisk = getDropoutRiskStudents();
   return `
     <div class="panel"><div class="panel-header"><h3>30-Day Forecast</h3></div><div class="panel-body">
-      ${predictions.map((p) => `
+      ${predictions
+        .map(
+          (p) => `
         <div class="decision-card ${p.type === 'risk' ? 'high' : p.type === 'capacity' ? 'medium' : 'info'}">
           <h4>${esc(p.title)} <span class="badge badge-gray">${esc(p.confidence)}% confidence</span></h4>
           <p>${esc(p.detail)}</p>
-        </div>`).join('')}
+        </div>`,
+        )
+        .join('')}
     </div></div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>Dropout Risk Register</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Student</th><th>Batch</th><th>Risk</th><th>Attendance</th><th>Tests</th><th>Factors</th><th></th></tr></thead>
-      <tbody>${atRisk.map((s) => `<tr>
+      <tbody>${atRisk
+        .map(
+          (s) => `<tr>
         <td>${esc(s.name)}</td><td>${esc(s.batch || '—')}</td>
         <td><span class="badge ${s.risk === 'high' ? 'badge-red' : s.risk === 'medium' ? 'badge-orange' : 'badge-green'}">${esc(s.risk)}</span></td>
         <td>${esc(s.attendance)}%</td><td>${esc(s.tests || '—')}${s.tests ? '%' : ''}</td><td>${s.factors.join(', ')}</td>
-        <td><button class="btn btn-sm btn-secondary" data-action="go-studentSuccess">Intervene</button></td></tr>`).join('')}</tbody></table>
+        <td><button class="btn btn-sm btn-secondary" data-action="go-studentSuccess">Intervene</button></td></tr>`,
+        )
+        .join('')}</tbody></table>
     </div></div>`;
 }
 
@@ -409,10 +457,16 @@ function biBatchesHtml() {
     <div class="panel"><div class="panel-header"><h3>Batch Performance & Capacity</h3></div>
     <div class="panel-body table-wrap">
       <table><thead><tr><th>Batch</th><th>Teacher</th><th>Enrolled</th><th>Capacity</th><th>Utilization</th><th>Curriculum</th></tr></thead>
-      <tbody>${batches.map((b) => `<tr>
+      <tbody>${
+        batches
+          .map(
+            (b) => `<tr>
         <td>${esc(b.name)}</td><td>${esc(b.teacher)}</td><td>${esc(b.enrolled)}</td><td>${esc(b.capacity)}</td>
         <td><span class="badge ${b.utilization >= 90 ? 'badge-red' : b.utilization >= 70 ? 'badge-orange' : 'badge-green'}">${esc(b.utilization)}%</span></td>
-        <td><div class="progress-bar" style="width:80px"><span style="width:${esc(b.progress)}%"></span></div> ${esc(b.progress)}%</td></tr>`).join('') || '<tr><td colspan="6">No batches</td></tr>'}</tbody></table>
+        <td><div class="progress-bar" style="width:80px"><span style="width:${esc(b.progress)}%"></span></div> ${esc(b.progress)}%</td></tr>`,
+          )
+          .join('') || '<tr><td colspan="6">No batches</td></tr>'
+      }</tbody></table>
     </div></div>`;
 }
 
@@ -433,7 +487,8 @@ function renderPlatform() {
       <p>Nine capabilities that power a modern tuition center — from first inquiry to parent satisfaction.</p>
     </div>
     <div class="layer-grid">
-      ${PLATFORM_LAYERS.map((layer) => `
+      ${PLATFORM_LAYERS.map(
+        (layer) => `
         <div class="layer-card">
           <div class="layer-num">${esc(layer.name)} · Phase ${esc(layer.phase)}</div>
           <h4>${esc(layer.name)}</h4>
@@ -443,7 +498,8 @@ function renderPlatform() {
             <span class="badge ${layer.status === 'building' ? 'badge-green' : layer.status === 'started' ? 'badge-orange' : 'badge-gray'}">${esc(layer.status)}</span>
             <span>${esc(layer.pct)}% built</span>
           </div>
-        </div>`).join('')}
+        </div>`,
+      ).join('')}
     </div>`;
 }
 
@@ -488,7 +544,9 @@ function crmLeadCard(lead, stageId) {
     lead.demoDate ? `Demo ${lead.demoDate}${lead.demoTime ? ' ' + formatTime(lead.demoTime) : ''}` : '',
     lead.followUpDate ? `Follow-up ${lead.followUpDate}` : '',
     formatLeadAge(lead.createdAt),
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return `
     <div class="pipeline-card" data-lead-id="${esc(lead.id)}">
       <h5>${esc(lead.name)}</h5>
@@ -522,7 +580,9 @@ function crmLeadsTableHtml() {
 
 function crmLeadRows(leads) {
   if (!leads.length) return '<tr><td colspan="7" class="empty-state">No leads match</td></tr>';
-  return leads.map((l) => `<tr>
+  return leads
+    .map(
+      (l) => `<tr>
     <td><strong>${esc(l.name)}</strong><br><small>Grade ${esc(l.grade || '—')}</small></td>
     <td><span class="badge badge-gray">${getStageLabel(l.stage)}</span></td>
     <td>${esc(l.source)}</td>
@@ -530,7 +590,9 @@ function crmLeadRows(leads) {
     <td>${esc(l.phone)}<br><small>${esc(l.email || '')}</small></td>
     <td>${esc(l.createdAt || '—')}<br><small>${formatLeadAge(l.createdAt)}</small></td>
     <td><button class="btn btn-sm btn-secondary" data-action="view-lead" data-id="${esc(l.id)}">Open</button></td>
-  </tr>`).join('');
+  </tr>`,
+    )
+    .join('');
 }
 
 function crmFollowUpsHtml() {
@@ -539,16 +601,31 @@ function crmFollowUpsHtml() {
   return `
     <div class="panel" style="margin-top:12px"><div class="panel-header"><h3>Due today or overdue (${esc(stats.followUpLeads.length)})</h3></div>
     <div class="panel-body">
-      ${stats.followUpLeads.length ? stats.followUpLeads.map((l) => `
+      ${
+        stats.followUpLeads.length
+          ? stats.followUpLeads
+              .map(
+                (l) => `
         <div class="session-row">
           <div class="session-info"><h4>${esc(l.name)}</h4><p>${getStageLabel(l.stage)} · Follow-up ${esc(l.followUpDate)} · ${esc(l.phone)}</p><p style="font-size:0.82rem;color:var(--text-muted)">${esc(l.notes || '')}</p></div>
           <button class="btn btn-sm btn-primary" data-action="view-lead" data-id="${esc(l.id)}">Open</button>
           <button class="btn btn-sm btn-secondary" data-action="wa-lead" data-id="${esc(l.id)}">WhatsApp</button>
-        </div>`).join('') : '<p class="empty-state">No follow-ups due — set follow-up dates on lead details.</p>'}
+        </div>`,
+              )
+              .join('')
+          : '<p class="empty-state">No follow-ups due — set follow-up dates on lead details.</p>'
+      }
     </div></div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>Pipeline by stage</h3></div>
-    <div class="panel-body">${stats.byStage.filter((s) => s.count).map((s) => `
-      <div class="session-row"><div class="session-info"><h4>${esc(s.label)}</h4><p>${esc(s.count)} lead(s)</p></div></div>`).join('') || '<p class="empty-state">No leads yet</p>'}
+    <div class="panel-body">${
+      stats.byStage
+        .filter((s) => s.count)
+        .map(
+          (s) => `
+      <div class="session-row"><div class="session-info"><h4>${esc(s.label)}</h4><p>${esc(s.count)} lead(s)</p></div></div>`,
+        )
+        .join('') || '<p class="empty-state">No leads yet</p>'
+    }
     </div></div>`;
 }
 
@@ -594,16 +671,24 @@ function showLeadModal(lead, ctx) {
           ${lead.followUpDate ? `<strong>Follow-up:</strong> ${esc(lead.followUpDate)}<br>` : ''}
           <strong>Notes:</strong> ${esc(lead.notes || '—')}
         </p>
-        ${lead.stage !== 'converted' ? `<div class="form-grid" style="margin-top:14px">
+        ${
+          lead.stage !== 'converted'
+            ? `<div class="form-grid" style="margin-top:14px">
           <div class="form-group"><label>Move to stage</label>
-            <select id="leadStageMove">${CRM_STAGES.filter((s) => s.id !== 'converted').map((s) => `<option value="${esc(s.id)}" ${s.id === lead.stage ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select>
+            <select id="leadStageMove">${CRM_STAGES.filter((s) => s.id !== 'converted')
+              .map(
+                (s) => `<option value="${esc(s.id)}" ${s.id === lead.stage ? 'selected' : ''}>${esc(s.label)}</option>`,
+              )
+              .join('')}</select>
           </div>
           <div class="form-group"><label>Demo date</label><input type="date" id="leadDemoDate" value="${esc(lead.demoDate || '')}"></div>
           <div class="form-group"><label>Demo time</label><input type="time" id="leadDemoTime" value="${esc(lead.demoTime || '')}"></div>
           <div class="form-group"><label>Follow-up date</label><input type="date" id="leadFollowUp" value="${esc(lead.followUpDate || '')}"></div>
           <div class="form-group full"><label>Notes</label><textarea id="leadNotesEdit" rows="2">${esc(lead.notes || '')}</textarea></div>
           <div class="form-group full"><label>Log activity</label><input id="leadActivityNote" placeholder="Called parent, sent fee quote…"></div>
-        </div>` : ''}
+        </div>`
+            : ''
+        }
       </div>
       <div>
         <h4 style="margin-bottom:10px">Activity log</h4>
@@ -616,7 +701,11 @@ function showLeadModal(lead, ctx) {
       ${lead.stage !== 'converted' ? `<button class="btn btn-primary" id="leadSaveBtn">Save</button>` : ''}`,
     onMount: () => {
       document.getElementById('leadWaBtn')?.addEventListener('click', () => {
-        openWhatsAppWeb(lead.phone, `Hi ${lead.name}, this is ${getState().settings.tutorName}. Following up on your inquiry.`, getState().settings.defaultCountryCode);
+        openWhatsAppWeb(
+          lead.phone,
+          `Hi ${lead.name}, this is ${getState().settings.tutorName}. Following up on your inquiry.`,
+          getState().settings.defaultCountryCode,
+        );
       });
       document.getElementById('leadEnrollBtn')?.addEventListener('click', () => showEnrollLeadModal(lead.id, ctx));
       document.getElementById('leadSaveBtn')?.addEventListener('click', () => {
@@ -660,7 +749,15 @@ function renderWhatsAppSendSection() {
     </div>
     <div class="panel" style="margin-top:16px">
       <div class="panel-header"><h3>Recent Messages</h3></div>
-      <div class="panel-body"><div class="whatsapp-log">${messages.slice(0, 5).map((m) => `<div class="message-item ${esc(m.status)}"><div class="meta"><span>${esc(m.to)}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div><div class="body">${esc(m.message)}</div></div>`).join('') || 'No messages'}</div></div>
+      <div class="panel-body"><div class="whatsapp-log">${
+        messages
+          .slice(0, 5)
+          .map(
+            (m) =>
+              `<div class="message-item ${esc(m.status)}"><div class="meta"><span>${esc(m.to)}</span><span>${new Date(m.sentAt).toLocaleString()}</span></div><div class="body">${esc(m.message)}</div></div>`,
+          )
+          .join('') || 'No messages'
+      }</div></div>
     </div>`;
 }
 
@@ -673,20 +770,26 @@ function renderBatches() {
       <button class="btn btn-primary" data-action="add-batch">+ New Batch</button>
     </div>
     <div class="card-grid">
-      ${batches.map((b) => {
-        const count = getStudents(b.id).length;
-        const atCapacity = count >= (b.capacity || 999);
-        const progress = getBatchProgress(b.id);
-        const teacher = getTeacher(b.teacherId);
-        const nextClass = (b.sessions || []).map(normalizeSession).find((s) => s.status === 'scheduled' && s.date >= new Date().toISOString().slice(0, 10));
-        return `<div class="batch-card">
+      ${
+        batches
+          .map((b) => {
+            const count = getStudents(b.id).length;
+            const atCapacity = count >= (b.capacity || 999);
+            const progress = getBatchProgress(b.id);
+            const teacher = getTeacher(b.teacherId);
+            const nextClass = (b.sessions || [])
+              .map(normalizeSession)
+              .find((s) => s.status === 'scheduled' && s.date >= new Date().toISOString().slice(0, 10));
+            return `<div class="batch-card">
           <h4>${esc(b.name)}</h4>
           <div class="meta">${esc(b.schedule || 'No schedule')}</div>
           <div class="tags">${(b.subjects || []).map((s) => `<span class="tag">${s}</span>`).join('')}</div>
           <div class="meta">${teacher ? `👩‍🏫 ${teacher.name} · ` : ''}${count}/${esc(b.capacity)} students ${atCapacity ? '· <span class="badge badge-orange">Full</span>' : ''}</div>
-          <div class="meta">${isPerClassBatch(b)
-            ? `Fee: ₹${(Number(b.perClassFee) || 0).toLocaleString('en-IN')}/class · bill every ${esc(getClassesPerBill(b))} classes`
-            : `Fee: ₹${(b.monthlyFee || 0).toLocaleString('en-IN')}/mo · due day ${esc(b.feeDueDay || 5)}`}</div>
+          <div class="meta">${
+            isPerClassBatch(b)
+              ? `Fee: ₹${(Number(b.perClassFee) || 0).toLocaleString('en-IN')}/class · bill every ${esc(getClassesPerBill(b))} classes`
+              : `Fee: ₹${(b.monthlyFee || 0).toLocaleString('en-IN')}/mo · due day ${esc(b.feeDueDay || 5)}`
+          }</div>
           <div class="meta">Curriculum: ${esc(progress.completed)}/${esc(progress.total)} classes (${esc(progress.percent)}%)</div>
           <div class="progress-bar"><span style="width:${esc(progress.percent)}%"></span></div>
           ${nextClass ? `<div class="meta" style="margin-top:10px">Next: ${esc(nextClass.topic)} on ${esc(nextClass.date)}</div>` : ''}
@@ -696,7 +799,10 @@ function renderBatches() {
             <button class="btn btn-sm btn-danger" data-action="delete-batch" data-id="${esc(b.id)}">Delete</button>
           </div>
         </div>`;
-      }).join('') || '<div class="empty-state"><h4>No batches yet</h4><p>Create a batch, add topics, pick days & time — schedule generates automatically.</p></div>'}
+          })
+          .join('') ||
+        '<div class="empty-state"><h4>No batches yet</h4><p>Create a batch, add topics, pick days & time — schedule generates automatically.</p></div>'
+      }
     </div>`;
 }
 
@@ -746,7 +852,8 @@ function scheduleTabSessions(tab, batchId) {
   const filtered = batchId ? batches.filter((b) => b.id === batchId) : batches;
   const today = new Date().toISOString().slice(0, 10);
   if (tab === 'completed') return getAllSessions(filtered).filter((s) => s.status === 'completed');
-  if (tab === 'cancelled') return getAllSessions(filtered, { includeCompleted: true }).filter((s) => s.status === 'cancelled');
+  if (tab === 'cancelled')
+    return getAllSessions(filtered, { includeCompleted: true }).filter((s) => s.status === 'cancelled');
   if (tab === 'all') return getAllSessions(filtered, { includeCompleted: true, includeCancelled: true });
   return getAllSessions(filtered, { includeCompleted: false, includeCancelled: false }).filter((s) => s.date >= today);
 }
@@ -780,9 +887,10 @@ function scheduleListHtml(sessions, { showManage = false } = {}) {
     return '<div class="empty-state"><h4>No sessions</h4><p>Create a batch, add topics, and generate a schedule.</p></div>';
   }
 
-  return sessions.map((s) => {
-    const st = normalizeSession(s);
-    return `
+  return sessions
+    .map((s) => {
+      const st = normalizeSession(s);
+      return `
     <div class="session-row" data-batch-id="${esc(s.batchId)}" data-session-id="${esc(s.id)}">
       <div class="session-info">
         <h4>${esc(s.topic)} ${sessionStatusBadge(s)}</h4>
@@ -797,7 +905,8 @@ function scheduleListHtml(sessions, { showManage = false } = {}) {
         ${showManage ? sessionManageButtons(s) : ''}
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function renderTeachers() {
@@ -810,10 +919,12 @@ function renderTeachers() {
       <button class="btn btn-primary" data-action="add-teacher">+ Add Teacher</button>
     </div>
     <div class="card-grid">
-      ${teachers.map((t) => {
-        const report = getTeacherReport(t.id);
-        const isYou = adminUser?.linkedTeacherId === t.id;
-        return `<div class="batch-card">
+      ${
+        teachers
+          .map((t) => {
+            const report = getTeacherReport(t.id);
+            const isYou = adminUser?.linkedTeacherId === t.id;
+            return `<div class="batch-card">
           <h4>${esc(t.name)}${isYou ? ' <span class="badge badge-green">You</span>' : ''} ${profileStatusBadge(t)} ${loginBadgeHtml('teacher', t)}</h4>
           <div class="meta">${esc(t.email)} · ${esc(t.phone)}</div>
           <div class="tags">${(t.subjects || []).map((s) => `<span class="tag">${s}</span>`).join('')}</div>
@@ -826,7 +937,10 @@ function renderTeachers() {
             <button class="btn btn-sm btn-danger" data-action="delete-teacher" data-id="${esc(t.id)}">Delete</button>
           </div>
         </div>`;
-      }).join('') || '<div class="empty-state"><h4>No teachers yet</h4><p>Add teachers and assign them to batches.</p></div>'}
+          })
+          .join('') ||
+        '<div class="empty-state"><h4>No teachers yet</h4><p>Add teachers and assign them to batches.</p></div>'
+      }
     </div>
     <div class="panel" style="margin-top:20px">
       <div class="panel-header"><h3>Parent reviews</h3></div>
@@ -853,9 +967,11 @@ function studentReportHtml() {
         <table>
           <thead><tr><th>Student</th><th>Batch</th><th>Attendance</th><th>Test Avg</th><th>Curriculum</th><th>Progress</th></tr></thead>
           <tbody>
-            ${students.map((s) => {
-              const report = getStudentReport(s.id);
-              return `<tr>
+            ${
+              students
+                .map((s) => {
+                  const report = getStudentReport(s.id);
+                  return `<tr>
                 <td><strong>${esc(s.name)}</strong><br><small>Grade ${esc(s.grade)}</small></td>
                 <td>${esc(report.batch?.name || '—')}</td>
                 <td><span class="badge ${report.attendance.rate >= 75 ? 'badge-green' : report.attendance.rate >= 50 ? 'badge-orange' : 'badge-red'}">${esc(report.attendance.rate)}%</span></td>
@@ -866,7 +982,9 @@ function studentReportHtml() {
                   <small>${esc(report.curriculumProgress)}%</small>
                 </td>
               </tr>`;
-            }).join('') || '<tr><td colspan="6" class="empty-state">No students yet</td></tr>'}
+                })
+                .join('') || '<tr><td colspan="6" class="empty-state">No students yet</td></tr>'
+            }
           </tbody>
         </table>
       </div>
@@ -882,9 +1000,11 @@ function teacherReportHtml() {
         <table>
           <thead><tr><th>Teacher</th><th>Batches</th><th>Students</th><th>Classes Done</th><th>Completion</th><th>Upcoming</th></tr></thead>
           <tbody>
-            ${teachers.map((t) => {
-              const report = getTeacherReport(t.id);
-              return `<tr>
+            ${
+              teachers
+                .map((t) => {
+                  const report = getTeacherReport(t.id);
+                  return `<tr>
                 <td><strong>${esc(t.name)}</strong><br><small>${(t.subjects || []).join(', ')}</small></td>
                 <td>${esc(report.batchCount)}</td>
                 <td>${esc(report.studentCount)}</td>
@@ -892,7 +1012,9 @@ function teacherReportHtml() {
                 <td><span class="badge ${report.completionRate >= 75 ? 'badge-green' : 'badge-orange'}">${esc(report.completionRate)}%</span></td>
                 <td>${report.upcoming.length ? report.upcoming[0].topic + ' (' + report.upcoming[0].date + ')' : '—'}</td>
               </tr>`;
-            }).join('') || '<tr><td colspan="6" class="empty-state">No teachers yet</td></tr>'}
+                })
+                .join('') || '<tr><td colspan="6" class="empty-state">No teachers yet</td></tr>'
+            }
           </tbody>
         </table>
       </div>
@@ -927,9 +1049,10 @@ function renderStudents() {
 
 function studentRows(students) {
   if (!students.length) return '<tr><td colspan="5" class="empty-state">No students yet</td></tr>';
-  return students.map((s) => {
-    const batch = getBatch(s.batchId);
-    return `<tr data-batch="${esc(s.batchId)}">
+  return students
+    .map((s) => {
+      const batch = getBatch(s.batchId);
+      return `<tr data-batch="${esc(s.batchId)}">
       <td><strong>${esc(s.name)}</strong><br><small>Grade ${esc(s.grade)}</small></td>
       <td>${esc(batch?.name || '—')}</td>
       <td>${esc(s.phone)}<br><small>${esc(s.email)}</small></td>
@@ -940,7 +1063,8 @@ function studentRows(students) {
         <button class="btn btn-sm btn-danger" data-action="delete-student" data-id="${esc(s.id)}">Delete</button>
       </td>
     </tr>`;
-  }).join('');
+    })
+    .join('');
 }
 
 // Monthly invoices belong to the month they cover; per-class bills to the month they were made.
@@ -960,12 +1084,16 @@ function perClassProgressPanel() {
       <div class="panel-body table-wrap">
         <table>
           <thead><tr><th>Student</th><th>Batch</th><th>Classes since last bill</th><th>Amount so far</th></tr></thead>
-          <tbody>${rows.map(({ student, progress: p }) => `<tr>
+          <tbody>${rows
+            .map(
+              ({ student, progress: p }) => `<tr>
             <td>${esc(student.name)}</td>
             <td>${esc(p.batch.name)}</td>
             <td>${esc(p.count)} of ${esc(p.perBill)}${p.count >= p.perBill ? ' <span class="badge badge-orange">Ready to bill</span>' : ''}</td>
             <td>₹${p.amount.toLocaleString('en-IN')} <small>(₹${p.rate.toLocaleString('en-IN')}/class)</small></td>
-          </tr>`).join('')}</tbody>
+          </tr>`,
+            )
+            .join('')}</tbody>
         </table>
         <p style="font-size:0.82rem;color:var(--text-muted);margin-top:8px">A bill is made automatically when attendance completes a pack of classes (present or late).</p>
       </div>
@@ -983,6 +1111,7 @@ function renderFees() {
 
   return `
     ${academyBanner('Fees & Invoices', 'Bill each student per batch monthly or per class attended. Generate invoices, send WhatsApp reminders with UPI, and mark offline payments.')}
+    ${getBillingSettings().upiId ? '' : '<div class="parent-preview-banner" role="note">Add your UPI ID in <strong>Settings → Billing &amp; Invoices</strong> so fee reminders tell parents how to pay.</div>'}
     <div class="fee-stats">
       <div class="stat-card"><div class="stat-label">Expected this month</div><div class="stat-value">₹${stats.expected.toLocaleString('en-IN')}</div></div>
       <div class="stat-card"><div class="stat-label">Collected</div><div class="stat-value stat-green">₹${stats.collected.toLocaleString('en-IN')}</div></div>
@@ -992,13 +1121,15 @@ function renderFees() {
     </div>
     <div class="toolbar" style="margin-top:16px">
       <select id="feeMonth">
-        ${[-2, -1, 0, 1].map((offset) => {
-          const d = new Date(year, month - 1 + offset, 1);
-          const y = d.getFullYear();
-          const m = d.getMonth() + 1;
-          const val = `${y}-${String(m).padStart(2, '0')}`;
-          return `<option value="${val}" ${val === `${year}-${String(month).padStart(2, '0')}` ? 'selected' : ''}>${periodLabel(y, m)}</option>`;
-        }).join('')}
+        ${[-2, -1, 0, 1]
+          .map((offset) => {
+            const d = new Date(year, month - 1 + offset, 1);
+            const y = d.getFullYear();
+            const m = d.getMonth() + 1;
+            const val = `${y}-${String(m).padStart(2, '0')}`;
+            return `<option value="${val}" ${val === `${year}-${String(month).padStart(2, '0')}` ? 'selected' : ''}>${periodLabel(y, m)}</option>`;
+          })
+          .join('')}
       </select>
       <select id="feeBatchFilter">
         <option value="">All batches</option>
@@ -1049,7 +1180,9 @@ function invoiceRows(invoices, periodStart) {
     return `<tr><td colspan="7" class="empty-state">No invoices yet. Set batch fees, then click <strong>Generate invoices</strong>.</td></tr>`;
   }
 
-  return list.map((inv) => `
+  return list
+    .map(
+      (inv) => `
     <tr class="${inv.status === 'payment_reported' ? 'invoice-reported' : ''}">
       <td><strong>${esc(inv.invoiceNumber)}</strong><br><small>${inv.periodLabel || inv.periodStart?.slice(0, 7)}</small></td>
       <td>${esc(inv.studentName)}<br><small>${esc(inv.parentName || '—')}</small></td>
@@ -1062,7 +1195,9 @@ function invoiceRows(invoices, periodStart) {
         ${inv.status !== 'paid' && inv.status !== 'void' ? `<button class="btn btn-sm ${inv.status === 'payment_reported' ? 'btn-primary' : 'btn-secondary'}" data-action="mark-invoice-paid" data-id="${esc(inv.id)}">${inv.status === 'payment_reported' ? 'Confirm payment' : 'Mark paid'}</button>` : ''}
         ${inv.status === 'draft' ? `<button class="btn btn-sm btn-ghost" data-action="void-invoice" data-id="${esc(inv.id)}">Void</button>` : ''}
       </td>
-    </tr>`).join('');
+    </tr>`,
+    )
+    .join('');
 }
 
 function renderAttendance() {
@@ -1104,9 +1239,10 @@ function attendanceGridHtml(batchId, date) {
   const existing = getAttendanceHistory().find((a) => a.batchId === batchId && a.date === date);
   if (!students.length) return '<div class="empty-state">No students in this batch</div>';
 
-  return students.map((s) => {
-    const status = existing?.records[s.id] || 'present';
-    return `<div class="attendance-item" data-student="${esc(s.id)}">
+  return students
+    .map((s) => {
+      const status = existing?.records[s.id] || 'present';
+      return `<div class="attendance-item" data-student="${esc(s.id)}">
       <div class="name">${esc(s.name)}</div>
       <div class="att-toggle">
         <button class="${status === 'present' ? 'active-present' : ''}" data-status="present">Present</button>
@@ -1114,21 +1250,27 @@ function attendanceGridHtml(batchId, date) {
         <button class="${status === 'late' ? 'active-late' : ''}" data-status="late">Late</button>
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function attendanceHistoryRows() {
-  return getAttendanceHistory().slice(0, 10).map((a) => {
-    const batch = getBatch(a.batchId);
-    const vals = Object.values(a.records);
-    return `<tr>
+  return (
+    getAttendanceHistory()
+      .slice(0, 10)
+      .map((a) => {
+        const batch = getBatch(a.batchId);
+        const vals = Object.values(a.records);
+        return `<tr>
       <td>${esc(a.date)}</td>
       <td>${esc(batch?.name || '—')}</td>
       <td>${esc(vals.filter((v) => v === 'present').length)}</td>
       <td>${esc(vals.filter((v) => v === 'absent').length)}</td>
       <td>${esc(vals.filter((v) => v === 'late').length)}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="5" class="empty-state">No records yet</td></tr>';
+      })
+      .join('') || '<tr><td colspan="5" class="empty-state">No records yet</td></tr>'
+  );
 }
 
 function renderTests() {
@@ -1144,12 +1286,14 @@ function renderTests() {
         <table>
           <thead><tr><th>Test</th><th>Batch</th><th>Subject</th><th>Date</th><th>Avg Score</th><th>Actions</th></tr></thead>
           <tbody>
-            ${tests.map((t) => {
-              const batch = getBatch(t.batchId);
-              const scores = Object.values(t.marks);
-              const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-              const pct = scores.length ? Math.round((avg / t.maxMarks) * 100) : 0;
-              return `<tr>
+            ${
+              tests
+                .map((t) => {
+                  const batch = getBatch(t.batchId);
+                  const scores = Object.values(t.marks);
+                  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+                  const pct = scores.length ? Math.round((avg / t.maxMarks) * 100) : 0;
+                  return `<tr>
                 <td><strong>${esc(t.name)}</strong></td>
                 <td>${esc(batch?.name || '—')}</td>
                 <td>${esc(t.subject)}</td>
@@ -1161,7 +1305,9 @@ function renderTests() {
                   <button class="btn btn-sm btn-danger" data-action="delete-test" data-id="${esc(t.id)}">Delete</button>
                 </td>
               </tr>`;
-            }).join('') || '<tr><td colspan="6" class="empty-state">No tests recorded yet</td></tr>'}
+                })
+                .join('') || '<tr><td colspan="6" class="empty-state">No tests recorded yet</td></tr>'
+            }
           </tbody>
         </table>
       </div>
@@ -1207,11 +1353,19 @@ function renderWhatsApp() {
       <div class="panel-header"><h3>Message Log</h3></div>
       <div class="panel-body">
         <div class="whatsapp-log">
-          ${messages.length ? messages.map((m) => `
+          ${
+            messages.length
+              ? messages
+                  .map(
+                    (m) => `
             <div class="message-item ${esc(m.status)}">
               <div class="meta"><span>To: ${esc(m.to)} · ${esc(m.type)}</span><span>${new Date(m.sentAt).toLocaleString()} ${m.simulated ? '(simulated)' : ''}</span></div>
               <div class="body">${esc(m.message)}</div>
-            </div>`).join('') : '<div class="empty-state">No messages sent yet</div>'}
+            </div>`,
+                  )
+                  .join('')
+              : '<div class="empty-state">No messages sent yet</div>'
+          }
         </div>
       </div>
     </div>`;
@@ -1219,15 +1373,40 @@ function renderWhatsApp() {
 
 // One assistant per role. A center admin who also teaches gets the Lesson Assistant too.
 const AI_PERSONAS = {
-  owner: { tab: 'Academy Manager', title: 'AI Academy Manager', greeting: 'Ask about operations, attendance, capacity, fees or leads.', placeholder: 'Ask the academy manager…', suggestions: ["Show me today's problems", 'Show insights', 'How is attendance?'] },
-  tutor: { tab: 'Lesson Assistant', title: 'AI Lesson Assistant', greeting: 'Ask me to plan lessons, write quizzes or suggest homework for your batches.', placeholder: 'Ask the lesson assistant…', suggestions: ['Generate lesson plan for tomorrow', 'Create a quiz on algebra', 'Homework ideas for physics'] },
-  parent: { tab: 'Parent Assistant', title: 'AI Parent Assistant', greeting: "Ask how your child is doing or how to help at home.", placeholder: 'Ask about your child…', suggestions: ['How is my child doing?', 'How can I help at home?', 'Tell me about attendance'] },
-  student: { tab: 'Study help', title: 'AI Study Help', greeting: "Ask me to explain anything you're learning.", placeholder: 'Ask a study question…', suggestions: ["Explain Newton's Laws", 'Help with quadratic equations', 'What is chemical bonding?'] },
+  owner: {
+    tab: 'Academy Manager',
+    title: 'AI Academy Manager',
+    greeting: 'Ask about operations, attendance, capacity, fees or leads.',
+    placeholder: 'Ask the academy manager…',
+    suggestions: ["Show me today's problems", 'Show insights', 'How is attendance?'],
+  },
+  tutor: {
+    tab: 'Lesson Assistant',
+    title: 'AI Lesson Assistant',
+    greeting: 'Ask me to plan lessons, write quizzes or suggest homework for your batches.',
+    placeholder: 'Ask the lesson assistant…',
+    suggestions: ['Generate lesson plan for tomorrow', 'Create a quiz on algebra', 'Homework ideas for physics'],
+  },
+  parent: {
+    tab: 'Parent Assistant',
+    title: 'AI Parent Assistant',
+    greeting: 'Ask how your child is doing or how to help at home.',
+    placeholder: 'Ask about your child…',
+    suggestions: ['How is my child doing?', 'How can I help at home?', 'Tell me about attendance'],
+  },
+  student: {
+    tab: 'Study help',
+    title: 'AI Study Help',
+    greeting: "Ask me to explain anything you're learning.",
+    placeholder: 'Ask a study question…',
+    suggestions: ["Explain Newton's Laws", 'Help with quadratic equations', 'What is chemical bonding?'],
+  },
 };
 
 function aiPersonasForUser() {
   const role = getEffectiveRole();
-  if (role === 'center_admin' || role === 'platform_owner') return getLinkedTeacherId() ? ['owner', 'tutor'] : ['owner'];
+  if (role === 'center_admin' || role === 'platform_owner')
+    return getLinkedTeacherId() ? ['owner', 'tutor'] : ['owner'];
   if (role === 'teacher') return ['tutor'];
   if (role === 'student') return ['student'];
   return ['parent'];
@@ -1285,10 +1464,14 @@ function aiChatHtml() {
           </div>
         </div>
       </div>
-      ${showInsights ? `<div class="panel">
+      ${
+        showInsights
+          ? `<div class="panel">
         <div class="panel-header"><h3>Auto Insights</h3><button class="btn btn-sm btn-secondary" data-action="refresh-insights">Refresh</button></div>
         <div class="panel-body"><div class="insight-list" id="aiInsights">${insightHtml()}</div></div>
-      </div>` : ''}
+      </div>`
+          : ''
+      }
     </div>`;
 }
 
@@ -1298,17 +1481,25 @@ function aiActionsHtml(role = currentAiPersona()) {
   const personas = aiPersonasForUser();
   return `
     <div class="toolbar">
-      ${personas.length > 1 ? `<label>Assistant:</label>
-      <select id="aiActionRole">${personas.map((p) => `<option value="${p}" ${p === role ? 'selected' : ''}>${esc(AI_PERSONAS[p].tab)}</option>`).join('')}</select>` : ''}
+      ${
+        personas.length > 1
+          ? `<label>Assistant:</label>
+      <select id="aiActionRole">${personas.map((p) => `<option value="${p}" ${p === role ? 'selected' : ''}>${esc(AI_PERSONAS[p].tab)}</option>`).join('')}</select>`
+          : ''
+      }
       ${students.length ? `<select id="aiActionStudent" style="margin-left:10px">${students.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>` : ''}
       <input id="aiActionTopic" placeholder="Topic (optional)" style="margin-left:10px">
     </div>
-    <div class="card-grid" id="aiActionGrid">${caps.map((c) => `
+    <div class="card-grid" id="aiActionGrid">${caps
+      .map(
+        (c) => `
       <div class="batch-card">
         <h4>${esc(c.label)}</h4>
         <p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(c.desc)}</p>
         <button class="btn btn-sm btn-primary" data-ai-action="${esc(c.id)}">Run</button>
-      </div>`).join('')}</div>
+      </div>`,
+      )
+      .join('')}</div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><h3>Action Result</h3></div>
     <div class="panel-body"><pre id="aiActionResult" style="white-space:pre-wrap;font-family:inherit;font-size:0.88rem;background:var(--surface-2);padding:16px;border-radius:var(--radius-sm)">Select an action above to see results.</pre></div></div>`;
 }
@@ -1320,17 +1511,31 @@ function aiHistoryHtml() {
       <span class="meta">Your conversations only.</span>
       <button class="btn btn-secondary" data-action="clear-ai-history">Clear my history</button>
     </div>
-    <div class="panel"><div class="panel-body">${history.length ? history.map((h) => `
+    <div class="panel"><div class="panel-body">${
+      history.length
+        ? history
+            .map(
+              (h) => `
       <div class="message-item"><div class="meta"><span class="badge badge-gray">${esc(h.role)}</span><span>${new Date(h.timestamp).toLocaleString()}</span></div>
-      <div class="body"><strong>Q:</strong> ${esc(h.userMessage)}<br><br><strong>A:</strong> ${esc(h.assistantReply.slice(0, 300))}${h.assistantReply.length > 300 ? '…' : ''}</div></div>`).join('') : '<p class="empty-state">No conversations yet — start chatting in the Chat tab.</p>'}</div></div>`;
+      <div class="body"><strong>Q:</strong> ${esc(h.userMessage)}<br><br><strong>A:</strong> ${esc(h.assistantReply.slice(0, 300))}${h.assistantReply.length > 300 ? '…' : ''}</div></div>`,
+            )
+            .join('')
+        : '<p class="empty-state">No conversations yet — start chatting in the Chat tab.</p>'
+    }</div></div>`;
 }
 
 function formatAIActionResult(result) {
-  if (result.type === 'lesson_plan') return `Lesson Plan: ${result.topic}\n\nObjectives: ${result.objectives}\n\nActivities:\n${result.activities}\n\nHomework: ${result.homework}\n\nQuiz: ${result.quiz}`;
+  if (result.type === 'lesson_plan')
+    return `Lesson Plan: ${result.topic}\n\nObjectives: ${result.objectives}\n\nActivities:\n${result.activities}\n\nHomework: ${result.homework}\n\nQuiz: ${result.quiz}`;
   if (result.type === 'parent_message') return `Message for ${result.student}:\n\n${result.body}`;
-  if (result.type === 'quiz') return `Quiz: ${result.topic}\n\n${result.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`;
-  if (result.type === 'decisions') return result.items.map((d, i) => `${i + 1}. [${d.priority}] ${d.title}: ${d.detail}`).join('\n\n');
-  if (result.type === 'dropout_risk') return result.students.length ? result.students.map((s) => `• ${s.name} (${s.batch}) — ${s.risk} risk: ${s.factors.join(', ')}`).join('\n') : 'No at-risk students detected.';
+  if (result.type === 'quiz')
+    return `Quiz: ${result.topic}\n\n${result.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`;
+  if (result.type === 'decisions')
+    return result.items.map((d, i) => `${i + 1}. [${d.priority}] ${d.title}: ${d.detail}`).join('\n\n');
+  if (result.type === 'dropout_risk')
+    return result.students.length
+      ? result.students.map((s) => `• ${s.name} (${s.batch}) — ${s.risk} risk: ${s.factors.join(', ')}`).join('\n')
+      : 'No at-risk students detected.';
   if (result.type === 'study_plan') return result.plan;
   return result.message || JSON.stringify(result, null, 2);
 }
@@ -1389,9 +1594,12 @@ function renderAdminTeacherProfileSettings() {
             <label>Teacher profile</label>
             <select id="adminTeacherLink">
               <option value="" ${!linkedId || linked?.userId === user.id ? 'selected' : ''}>Use my account (${esc(user.name)})</option>
-              ${teachers.filter((t) => t.userId !== user.id).map((t) =>
-                `<option value="${esc(t.id)}" ${linkedId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`,
-              ).join('')}
+              ${teachers
+                .filter((t) => t.userId !== user.id)
+                .map(
+                  (t) => `<option value="${esc(t.id)}" ${linkedId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`,
+                )
+                .join('')}
             </select>
           </div>
           <div class="form-group full" id="adminTeachSubjectsWrap">
@@ -1418,9 +1626,9 @@ function renderSettings() {
   const onNeon = storageLabel === 'Neon PostgreSQL';
   const storageNote = onNeon
     ? 'Your center data is synced to Neon PostgreSQL.'
-    : (getStorageBackendReason() === 'DATABASE_URL not configured'
+    : getStorageBackendReason() === 'DATABASE_URL not configured'
       ? 'Running in browser-only mode. Add DATABASE_URL to .env and run start.bat for Neon sync.'
-      : 'Running in browser-only mode. Start the API server with start.bat and configure DATABASE_URL for Neon sync.');
+      : 'Running in browser-only mode. Start the API server with start.bat and configure DATABASE_URL for Neon sync.';
   return `
     <div class="panel">
       <div class="panel-header"><h3>Center Details</h3></div>
@@ -1435,14 +1643,20 @@ function renderSettings() {
       <div class="panel-header"><h3>WhatsApp Business API</h3></div>
       <div class="panel-body">
         <div class="form-grid">
-          ${secretsEditable ? `
+          ${
+            secretsEditable
+              ? `
           <div class="form-group full"><label>API Access Token ${secretBadge(integ.centerWhatsapp)}</label><input id="setWaKey" type="password" value="" autocomplete="off" placeholder="${integ.centerWhatsapp ? 'Saved — enter a new token to replace it' : 'Meta WhatsApp Business API token'}"></div>
           <div class="form-group full"><label>Phone Number ID</label><input id="setWaPhoneId" value="${esc(integ.whatsappPhoneId || '')}" placeholder="From Meta Developer Console"></div>
-          ${integ.centerWhatsapp ? '<div class="form-group full"><label><input type="checkbox" id="setWaRemove"> Remove saved WhatsApp token</label></div>' : ''}` : ''}
+          ${integ.centerWhatsapp ? '<div class="form-group full"><label><input type="checkbox" id="setWaRemove"> Remove saved WhatsApp token</label></div>' : ''}`
+              : ''
+          }
         </div>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px">${secretsEditable
-          ? 'Get credentials from Meta Business Suite. Tokens are stored encrypted on the server and never shown again. Without them, messages are simulated.'
-          : 'WhatsApp sending needs the Tutorsala server. In this browser-only demo, messages are simulated.'}</p>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px">${
+          secretsEditable
+            ? 'Get credentials from Meta Business Suite. Tokens are stored encrypted on the server and never shown again. Without them, messages are simulated.'
+            : 'WhatsApp sending needs the Tutorsala server. In this browser-only demo, messages are simulated.'
+        }</p>
       </div>
     </div>
     <div class="panel" style="margin-top:20px">
@@ -1460,12 +1674,18 @@ function renderSettings() {
     <div class="panel" style="margin-top:20px">
       <div class="panel-header"><h3>AI Assistant (OpenAI)</h3></div>
       <div class="panel-body">
-        ${secretsEditable ? `
+        ${
+          secretsEditable
+            ? `
         <div class="form-group"><label>OpenAI API Key ${secretBadge(integ.centerOpenAi)}</label><input id="setOpenAI" type="password" value="" autocomplete="off" placeholder="${integ.centerOpenAi ? 'Saved — enter a new key to replace it' : 'sk-...'}"></div>
-        ${integ.centerOpenAi ? '<div class="form-group"><label><input type="checkbox" id="setOpenAIRemove"> Remove saved OpenAI key</label></div>' : ''}` : ''}
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px">${secretsEditable
-          ? `Optional. Enables GPT answers in the AI assistant; the key is stored encrypted on the server.${integ.ai && !integ.centerOpenAi ? ' GPT is currently provided by Tutorsala.' : ''} Without a key the assistant is rule-based.`
-          : 'GPT answers need the Tutorsala server. The browser-only demo uses the rule-based assistant.'}</p>
+        ${integ.centerOpenAi ? '<div class="form-group"><label><input type="checkbox" id="setOpenAIRemove"> Remove saved OpenAI key</label></div>' : ''}`
+            : ''
+        }
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px">${
+          secretsEditable
+            ? `Optional. Enables GPT answers in the AI assistant; the key is stored encrypted on the server.${integ.ai && !integ.centerOpenAi ? ' GPT is currently provided by Tutorsala.' : ''} Without a key the assistant is rule-based.`
+            : 'GPT answers need the Tutorsala server. The browser-only demo uses the rule-based assistant.'
+        }</p>
         <button class="btn btn-primary" style="margin-top:16px" data-action="save-settings">Save Settings</button>
       </div>
     </div>
@@ -1540,12 +1760,14 @@ function initPerfChart() {
     type: 'bar',
     data: {
       labels,
-      datasets: [{
-        label: 'Avg Test Score (%)',
-        data,
-        backgroundColor: 'rgba(45, 106, 79, 0.7)',
-        borderRadius: 8,
-      }],
+      datasets: [
+        {
+          label: 'Avg Test Score (%)',
+          data,
+          backgroundColor: 'rgba(45, 106, 79, 0.7)',
+          borderRadius: 8,
+        },
+      ],
     },
     options: {
       responsive: true,
@@ -1567,7 +1789,16 @@ function initBICharts() {
       type: 'line',
       data: {
         labels: trends.map((t) => t.label),
-        datasets: [{ label: 'Attendance %', data: trends.map((t) => t.attendance ?? 0), borderColor: '#2d6a4f', backgroundColor: 'rgba(45,106,79,0.15)', fill: true, tension: 0.3 }],
+        datasets: [
+          {
+            label: 'Attendance %',
+            data: trends.map((t) => t.attendance ?? 0),
+            borderColor: '#2d6a4f',
+            backgroundColor: 'rgba(45,106,79,0.15)',
+            fill: true,
+            tension: 0.3,
+          },
+        ],
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } },
     });
@@ -1579,7 +1810,14 @@ function initBICharts() {
       type: 'bar',
       data: {
         labels: trends.map((t) => t.label),
-        datasets: [{ label: 'Sessions marked', data: trends.map((t) => t.sessions), backgroundColor: 'rgba(64, 145, 108, 0.7)', borderRadius: 8 }],
+        datasets: [
+          {
+            label: 'Sessions marked',
+            data: trends.map((t) => t.sessions),
+            backgroundColor: 'rgba(64, 145, 108, 0.7)',
+            borderRadius: 8,
+          },
+        ],
       },
       options: { responsive: true, maintainAspectRatio: false },
     });
@@ -1596,10 +1834,12 @@ function initAttChart() {
     type: 'doughnut',
     data: {
       labels: students.map((s) => s.name.split(' ')[0]),
-      datasets: [{
-        data: students.map((s) => getStudentAttendanceStats(s.id).rate || 0),
-        backgroundColor: ['#2d6a4f', '#40916c', '#52b788', '#bc6c25', '#e09f3e'],
-      }],
+      datasets: [
+        {
+          data: students.map((s) => getStudentAttendanceStats(s.id).rate || 0),
+          backgroundColor: ['#2d6a4f', '#40916c', '#52b788', '#bc6c25', '#e09f3e'],
+        },
+      ],
     },
     options: { responsive: true, maintainAspectRatio: false },
   });
@@ -1610,7 +1850,29 @@ export function bindViewEvents(view, ctx, params = {}) {
 
   document.querySelectorAll('[data-action^="go-"]').forEach((btn) => {
     const target = btn.dataset.action.replace('go-', '');
-    if (['ai', 'students', 'fees', 'schedule', 'intelligence', 'attendance', 'batches', 'teachers', 'crm', 'dashboard', 'studentSuccess', 'tutorHub', 'parentPortal', 'commHub', 'marketplace', 'whatsapp', 'platformCenters', 'platformDashboard', 'tuitionMarketplace'].includes(target)) {
+    if (
+      [
+        'ai',
+        'students',
+        'fees',
+        'schedule',
+        'intelligence',
+        'attendance',
+        'batches',
+        'teachers',
+        'crm',
+        'dashboard',
+        'studentSuccess',
+        'tutorHub',
+        'parentPortal',
+        'commHub',
+        'marketplace',
+        'whatsapp',
+        'platformCenters',
+        'platformDashboard',
+        'tuitionMarketplace',
+      ].includes(target)
+    ) {
       btn.addEventListener('click', () => navigate(target));
     }
   });
@@ -1743,7 +2005,11 @@ function bindCRMEvents({ showModal, closeModal, toast, refresh }) {
     btn.addEventListener('click', () => {
       const lead = getLead(btn.dataset.id);
       if (!lead?.phone) return;
-      openWhatsAppWeb(lead.phone, `Hi ${lead.name}, this is ${getState().settings.tutorName}. Following up on your inquiry.`, getState().settings.defaultCountryCode);
+      openWhatsAppWeb(
+        lead.phone,
+        `Hi ${lead.name}, this is ${getState().settings.tutorName}. Following up on your inquiry.`,
+        getState().settings.defaultCountryCode,
+      );
     });
   });
 
@@ -1759,12 +2025,18 @@ function bindCRMEvents({ showModal, closeModal, toast, refresh }) {
 }
 
 function bindBatchEvents({ showModal, closeModal, toast, refresh }) {
-  document.querySelector('[data-action="add-batch"]')?.addEventListener('click', () => showBatchForm(null, { showModal, closeModal, toast, refresh }));
+  document
+    .querySelector('[data-action="add-batch"]')
+    ?.addEventListener('click', () => showBatchForm(null, { showModal, closeModal, toast, refresh }));
   document.querySelectorAll('[data-action="edit-batch"]').forEach((btn) => {
-    btn.addEventListener('click', () => showBatchForm(getBatch(btn.dataset.id), { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      showBatchForm(getBatch(btn.dataset.id), { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="view-schedule"]').forEach((btn) => {
-    btn.addEventListener('click', () => showScheduleModal(getBatch(btn.dataset.id), { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      showScheduleModal(getBatch(btn.dataset.id), { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="delete-batch"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1821,9 +2093,9 @@ function batchSchedulePanelHtml(teacherId, batch, excludeBatchId = null) {
   }
 
   if (!slots.length) {
-    const bookedSummary = booked.map(({ slot, batch: b }) =>
-      `${formatTutorAvailabilitySummary({ slots: [slot] })} (${b.name})`,
-    ).join('; ');
+    const bookedSummary = booked
+      .map(({ slot, batch: b }) => `${formatTutorAvailabilitySummary({ slots: [slot] })} (${b.name})`)
+      .join('; ');
     return `
       <p class="empty-state" style="padding:12px 0">All availability slots for ${esc(teacher?.name || 'this teacher')} are already assigned.${bookedSummary ? ` In use: ${bookedSummary}.` : ''}</p>
       ${meta}`;
@@ -1834,11 +2106,15 @@ function batchSchedulePanelHtml(teacherId, batch, excludeBatchId = null) {
 
   return `
     <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px">Choose a free slot from <strong>${esc(teacher?.name || 'teacher')}</strong>'s availability.${booked.length ? ` ${booked.length} slot${booked.length === 1 ? '' : 's'} already in use.` : ''}</p>
-    <div class="avail-slot-picker">${slots.map((s, i) => `
+    <div class="avail-slot-picker">${slots
+      .map(
+        (s, i) => `
       <label class="avail-slot-option ${selectedId === s.id ? 'active' : ''}">
         <input type="radio" name="batchAvailSlot" value="${esc(s.id)}" data-days="${(s.days || []).join(',')}" data-start="${esc(s.startTime)}" data-end="${esc(s.endTime)}" ${selectedId === s.id ? 'checked' : ''}>
         <span><strong>Slot ${i + 1}</strong> · ${formatTutorAvailabilitySummary({ slots: [s] })}</span>
-      </label>`).join('')}
+      </label>`,
+      )
+      .join('')}
     </div>
     ${meta}`;
 }
@@ -1863,7 +2139,7 @@ function readBatchScheduleFields(getDaysFallback) {
 
 function bindBatchSchedulePanel(teacherId) {
   let getDaysFallback = () => [];
-  const slots = teacherId ? (getTutorAvailability(teacherId).slots || []) : [];
+  const slots = teacherId ? getTutorAvailability(teacherId).slots || [] : [];
 
   if (!teacherId || !slots.length) {
     getDaysFallback = bindDayPicker('batchDayPicker');
@@ -1942,7 +2218,11 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
 
       const runGenerate = () => {
         const name = document.getElementById('fName').value.trim() || 'batch';
-        const topics = document.getElementById('fTopics').value.split('\n').map((t) => t.trim()).filter(Boolean);
+        const topics = document
+          .getElementById('fTopics')
+          .value.split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean);
         const { scheduleDays, startTime, endTime } = readBatchScheduleFields(getDaysFallback);
         if (!topics.length) return toast('Add at least one topic', 'error');
         if (!scheduleDays.length) return toast('Select a teacher availability slot', 'error');
@@ -1981,11 +2261,16 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
 
         const teacherId = document.getElementById('fTeacher').value || null;
         const { scheduleDays, startTime, endTime, availabilitySlotId } = readBatchScheduleFields(getDaysFallback);
-        const topics = document.getElementById('fTopics').value.split('\n').map((t) => t.trim()).filter(Boolean);
+        const topics = document
+          .getElementById('fTopics')
+          .value.split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean);
 
         if (teacherId && availabilitySlotId) {
-          const conflict = getAvailabilitySlotBookings(teacherId, batch?.id)
-            .find(({ slot, batch: bookedBy }) => slot.id === availabilitySlotId && bookedBy);
+          const conflict = getAvailabilitySlotBookings(teacherId, batch?.id).find(
+            ({ slot, batch: bookedBy }) => slot.id === availabilitySlotId && bookedBy,
+          );
           if (conflict) {
             return toast(`That slot is already used by ${conflict.batch.name}`, 'error');
           }
@@ -2017,7 +2302,11 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
           startDate: document.getElementById('fStartDate').value,
           meetingPlatform: document.getElementById('fPlatform').value,
           schedule: formatScheduleLabel(scheduleDays, startTime, endTime),
-          subjects: document.getElementById('fSubjects').value.split(',').map((s) => s.trim()).filter(Boolean),
+          subjects: document
+            .getElementById('fSubjects')
+            .value.split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
           topics,
           sessions: draftSessions,
           capacity: Number(document.getElementById('fCapacity').value) || 20,
@@ -2056,7 +2345,7 @@ function showScheduleModal(batch, { showModal, closeModal, toast, refresh }) {
             ...s,
             meetingLink: linkInput?.value || s.meetingLink,
             completed,
-            status: completed ? 'completed' : (s.status === 'cancelled' ? 'cancelled' : 'scheduled'),
+            status: completed ? 'completed' : s.status === 'cancelled' ? 'cancelled' : 'scheduled',
           });
         });
         updateBatchSessions(batch.id, sessions);
@@ -2157,7 +2446,10 @@ function showCancelSessionModal(batchId, sessionId, ctx) {
         });
         closeModal();
         if (!result.ok) return toast(result.error, 'error');
-        toast(result.notified ? `Class cancelled · ${result.notified} parent(s) notified` : 'Class cancelled', 'success');
+        toast(
+          result.notified ? `Class cancelled · ${result.notified} parent(s) notified` : 'Class cancelled',
+          'success',
+        );
         refresh?.();
       };
     },
@@ -2192,7 +2484,10 @@ function showRescheduleSessionModal(batchId, sessionId, ctx) {
         });
         closeModal();
         if (!result.ok) return toast(result.error, 'error');
-        toast(result.notified ? `Class rescheduled · ${result.notified} parent(s) notified` : 'Class rescheduled', 'success');
+        toast(
+          result.notified ? `Class rescheduled · ${result.notified} parent(s) notified` : 'Class rescheduled',
+          'success',
+        );
         refresh?.();
       };
     },
@@ -2260,7 +2555,10 @@ function bindScheduleEvents({ showModal, closeModal, toast, refresh }) {
     const batchId = document.getElementById('scheduleFilter')?.value || '';
     const batches = getBatches();
     const filtered = batchId ? batches.filter((b) => b.id === batchId) : batches;
-    wrap.innerHTML = renderWeekCalendarHtml(getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }), weekStart);
+    wrap.innerHTML = renderWeekCalendarHtml(
+      getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }),
+      weekStart,
+    );
     bindScheduleEvents(ctx);
   });
 
@@ -2271,7 +2569,10 @@ function bindScheduleEvents({ showModal, closeModal, toast, refresh }) {
     const batchId = document.getElementById('scheduleFilter')?.value || '';
     const batches = getBatches();
     const filtered = batchId ? batches.filter((b) => b.id === batchId) : batches;
-    wrap.innerHTML = renderWeekCalendarHtml(getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }), weekStart);
+    wrap.innerHTML = renderWeekCalendarHtml(
+      getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }),
+      weekStart,
+    );
     bindScheduleEvents(ctx);
   });
 
@@ -2281,7 +2582,10 @@ function bindScheduleEvents({ showModal, closeModal, toast, refresh }) {
     const batchId = document.getElementById('scheduleFilter')?.value || '';
     const batches = getBatches();
     const filtered = batchId ? batches.filter((b) => b.id === batchId) : batches;
-    wrap.innerHTML = renderWeekCalendarHtml(getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }), getMondayOfWeek(new Date()));
+    wrap.innerHTML = renderWeekCalendarHtml(
+      getAllSessions(filtered, { includeCompleted: true, includeCancelled: true }),
+      getMondayOfWeek(new Date()),
+    );
     bindScheduleEvents(ctx);
   });
 
@@ -2298,7 +2602,9 @@ function bindScheduleEvents({ showModal, closeModal, toast, refresh }) {
   });
 
   document.querySelectorAll('[data-action="complete-session"]').forEach((btn) => {
-    btn.addEventListener('click', () => showCompleteSessionModal(btn.dataset.batch, btn.dataset.session, ctx, reloadSchedule));
+    btn.addEventListener('click', () =>
+      showCompleteSessionModal(btn.dataset.batch, btn.dataset.session, ctx, reloadSchedule),
+    );
   });
 
   document.querySelectorAll('[data-action="undo-session"]').forEach((btn) => {
@@ -2330,15 +2636,23 @@ function bindScheduleEvents({ showModal, closeModal, toast, refresh }) {
 }
 
 function bindTeacherEvents({ showModal, closeModal, toast, refresh, navigate }) {
-  document.querySelector('[data-action="add-teacher"]')?.addEventListener('click', () => showTeacherForm(null, { showModal, closeModal, toast, refresh }));
+  document
+    .querySelector('[data-action="add-teacher"]')
+    ?.addEventListener('click', () => showTeacherForm(null, { showModal, closeModal, toast, refresh }));
   document.querySelectorAll('[data-action="edit-teacher"]').forEach((btn) => {
-    btn.addEventListener('click', () => showTeacherForm(getTeacher(btn.dataset.id), { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      showTeacherForm(getTeacher(btn.dataset.id), { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="send-login"][data-kind="teacher"]').forEach((btn) => {
-    btn.addEventListener('click', () => openSendLoginModal('teacher', btn.dataset.id, { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      openSendLoginModal('teacher', btn.dataset.id, { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="teacher-public-profile"]').forEach((btn) => {
-    btn.addEventListener('click', () => openProfileEditorModal(btn.dataset.id, { showModal, closeModal, toast }, { canPublish: true, onChange: refresh }));
+    btn.addEventListener('click', () =>
+      openProfileEditorModal(btn.dataset.id, { showModal, closeModal, toast }, { canPublish: true, onChange: refresh }),
+    );
   });
   document.querySelectorAll('[data-action="toggle-review"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2360,7 +2674,9 @@ function bindTeacherEvents({ showModal, closeModal, toast, refresh, navigate }) 
     btn.addEventListener('click', () => {
       navigate('reports');
       setTimeout(() => {
-        document.querySelectorAll('.report-tab').forEach((t) => t.classList.toggle('active', t.dataset.reportTab === 'teachers'));
+        document
+          .querySelectorAll('.report-tab')
+          .forEach((t) => t.classList.toggle('active', t.dataset.reportTab === 'teachers'));
         document.getElementById('reportContent').innerHTML = teacherReportHtml();
       }, 50);
     });
@@ -2387,7 +2703,11 @@ function showTeacherForm(teacher, { showModal, closeModal, toast, refresh }) {
           name,
           email: document.getElementById('tEmail').value.trim(),
           phone: document.getElementById('tPhone').value.trim(),
-          subjects: document.getElementById('tSubjects').value.split(',').map((s) => s.trim()).filter(Boolean),
+          subjects: document
+            .getElementById('tSubjects')
+            .value.split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
           bio: document.getElementById('tBio').value.trim(),
         });
         closeModal();
@@ -2410,14 +2730,20 @@ function bindReportEvents() {
 }
 
 function bindStudentEvents({ showModal, closeModal, toast, refresh }) {
-  document.querySelector('[data-action="add-student"]')?.addEventListener('click', () => showStudentForm(null, { showModal, closeModal, toast, refresh }));
+  document
+    .querySelector('[data-action="add-student"]')
+    ?.addEventListener('click', () => showStudentForm(null, { showModal, closeModal, toast, refresh }));
   const importBtn = document.querySelector('[data-action="import-students"]');
   if (importBtn) importBtn.onclick = () => openStudentImport({ showModal, toast, refresh });
   document.querySelectorAll('[data-action="edit-student"]').forEach((btn) => {
-    btn.addEventListener('click', () => showStudentForm(getStudent(btn.dataset.id), { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      showStudentForm(getStudent(btn.dataset.id), { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('#studentsTable [data-action="send-login"]').forEach((btn) => {
-    btn.addEventListener('click', () => openSendLoginModal('family', btn.dataset.id, { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      openSendLoginModal('family', btn.dataset.id, { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="delete-student"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2483,9 +2809,10 @@ function showStudentForm(student, { showModal, closeModal, toast, refresh }) {
           parentPhone: document.getElementById('sParentPhone').value.trim(),
           parentEmail: document.getElementById('sParentEmail').value.trim(),
           monthlyFeeOverride: feeOverrideRaw === '' ? null : Number(feeOverrideRaw),
-          perClassFeeOverride: document.getElementById('sPerClassOverride').value.trim() === ''
-            ? null
-            : Number(document.getElementById('sPerClassOverride').value),
+          perClassFeeOverride:
+            document.getElementById('sPerClassOverride').value.trim() === ''
+              ? null
+              : Number(document.getElementById('sPerClassOverride').value),
           feeStatus: document.getElementById('sFeeStatus').value,
           feeStartDate: document.getElementById('sFeeStart').value,
           address: document.getElementById('sAddress').value.trim(),
@@ -2551,7 +2878,10 @@ function bindAttendanceEvents({ toast, refresh }) {
     if (isPerClassBatch(getBatch(batchId)) && ['center_admin', 'platform_owner'].includes(getEffectiveRole())) {
       const { created } = generateClassPackInvoices({ studentIds: Object.keys(records) });
       for (const inv of created) {
-        toast(`Bill ready for ${inv.studentName} — ${inv.lineItems[0].qty} classes, ₹${inv.amount.toLocaleString('en-IN')}`, 'success');
+        toast(
+          `Bill ready for ${inv.studentName} — ${inv.lineItems[0].qty} classes, ₹${inv.amount.toLocaleString('en-IN')}`,
+          'success',
+        );
       }
     }
     refresh();
@@ -2562,7 +2892,7 @@ function bindAttendanceToggles() {
   document.querySelectorAll('.att-toggle').forEach((toggle) => {
     toggle.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        toggle.querySelectorAll('button').forEach((b) => b.className = '');
+        toggle.querySelectorAll('button').forEach((b) => (b.className = ''));
         btn.classList.add(`active-${btn.dataset.status}`);
       });
     });
@@ -2570,9 +2900,13 @@ function bindAttendanceToggles() {
 }
 
 function bindTestEvents({ showModal, closeModal, toast, refresh }) {
-  document.querySelector('[data-action="add-test"]')?.addEventListener('click', () => showTestForm(null, { showModal, closeModal, toast, refresh }));
+  document
+    .querySelector('[data-action="add-test"]')
+    ?.addEventListener('click', () => showTestForm(null, { showModal, closeModal, toast, refresh }));
   document.querySelectorAll('[data-action="edit-test"]').forEach((btn) => {
-    btn.addEventListener('click', () => showTestForm(getTest(btn.dataset.id), { showModal, closeModal, toast, refresh }));
+    btn.addEventListener('click', () =>
+      showTestForm(getTest(btn.dataset.id), { showModal, closeModal, toast, refresh }),
+    );
   });
   document.querySelectorAll('[data-action="delete-test"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2587,7 +2921,14 @@ function bindTestEvents({ showModal, closeModal, toast, refresh }) {
     btn.addEventListener('click', async () => {
       const test = getTest(btn.dataset.id);
       const students = getStudents(test.batchId);
+      const alreadySent =
+        Object.keys(test.marks || {}).length > 0 && marksToNotify(test.marks, test.notified).length === 0;
+      if (alreadySent) {
+        const when = test.notifiedAt ? new Date(test.notifiedAt).toLocaleString() : 'earlier';
+        if (!confirm(`Parents were already sent these results (${when}). Send them again?`)) return;
+      }
       const results = await sendTestResultsToParents(test, students);
+      saveTest({ ...test, notified: { ...(test.marks || {}) }, notifiedAt: new Date().toISOString() });
       toast(`Sent ${results.length} message(s) to parents`, 'success');
       refresh();
     });
@@ -2616,7 +2957,12 @@ function showTestForm(test, { showModal, closeModal, toast, refresh }) {
     onMount: () => {
       document.getElementById('tBatch').addEventListener('change', (e) => {
         const st = getStudents(e.target.value);
-        document.getElementById('marksFields').innerHTML = st.map((s) => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="min-width:120px">${esc(s.name)}</span><input type="number" data-student-mark="${esc(s.id)}" placeholder="Score"></div>`).join('');
+        document.getElementById('marksFields').innerHTML = st
+          .map(
+            (s) =>
+              `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="min-width:120px">${esc(s.name)}</span><input type="number" data-student-mark="${esc(s.id)}" placeholder="Score"></div>`,
+          )
+          .join('');
       });
 
       document.getElementById('saveTestBtn').onclick = async () => {
@@ -2636,12 +2982,16 @@ function showTestForm(test, { showModal, closeModal, toast, refresh }) {
         closeModal();
         toast('Test saved', 'success');
         const savedTest = test?.id ? getTest(test.id) : getTests(document.getElementById('tBatch').value).slice(-1)[0];
-        const batchStudents = getStudents(savedTest.batchId);
-        for (const s of batchStudents) {
-          if (marks[s.id] != null) {
-            await dispatchCommunicationEvent('test_result', buildTestPayload(s, savedTest, marks[s.id]));
-          }
+        // Only new or changed marks go to parents, so editing a test (or pressing "Send to
+        // Parents" afterwards) never sends the same result twice.
+        const toNotify = new Set(marksToNotify(marks, savedTest.notified));
+        const notified = { ...(savedTest.notified || {}) };
+        for (const s of getStudents(savedTest.batchId)) {
+          if (!toNotify.has(s.id)) continue;
+          await dispatchCommunicationEvent('test_result', buildTestPayload(s, savedTest, marks[s.id]));
+          notified[s.id] = marks[s.id];
         }
+        if (toNotify.size) saveTest({ ...savedTest, notified, notifiedAt: new Date().toISOString() });
         refresh();
       };
     },
@@ -2692,7 +3042,10 @@ function bindIntelligenceEvents({ navigate }) {
   const reloadBiTab = (tab) => {
     document.getElementById('biContent').innerHTML = biTabContent(tab);
     bindGoButtons();
-    if (tab === 'trends') loadChartJs().then(initBICharts).catch((err) => console.warn(err.message));
+    if (tab === 'trends')
+      loadChartJs()
+        .then(initBICharts)
+        .catch((err) => console.warn(err.message));
   };
 
   document.querySelectorAll('[data-bi-tab]').forEach((tab) => {
@@ -2709,7 +3062,8 @@ function bindAIEvents({ toast, refresh }) {
     const content = document.getElementById('aiMainContent');
     if (mainTab === 'chat') content.innerHTML = aiChatHtml();
     else if (mainTab === 'actions') content.innerHTML = aiActionsHtml();
-    else if (mainTab === 'insights') content.innerHTML = `<div class="panel"><div class="panel-header"><h3>Auto Insights</h3><button class="btn btn-sm btn-secondary" data-action="refresh-insights">Refresh</button></div><div class="panel-body"><div class="insight-list" id="aiInsights">${insightHtml()}</div></div></div>`;
+    else if (mainTab === 'insights')
+      content.innerHTML = `<div class="panel"><div class="panel-header"><h3>Auto Insights</h3><button class="btn btn-sm btn-secondary" data-action="refresh-insights">Refresh</button></div><div class="panel-body"><div class="insight-list" id="aiInsights">${insightHtml()}</div></div></div>`;
     else if (mainTab === 'history') content.innerHTML = aiHistoryHtml();
     bindAIEvents({ toast, refresh });
   };
@@ -2753,16 +3107,22 @@ function bindAIEvents({ toast, refresh }) {
   };
 
   document.querySelector('[data-action="ai-send"]')?.addEventListener('click', () => send(input?.value || ''));
-  input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(input.value); });
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') send(input.value);
+  });
   document.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
     btn.addEventListener('click', () => send(btn.dataset.aiPrompt));
   });
 
   document.getElementById('aiActionRole')?.addEventListener('change', (e) => {
     if (aiPersonasForUser().includes(e.target.value)) aiPersona = e.target.value;
-    document.getElementById('aiActionGrid').innerHTML = getAICapabilities(currentAiPersona()).map((c) => `
+    document.getElementById('aiActionGrid').innerHTML = getAICapabilities(currentAiPersona())
+      .map(
+        (c) => `
       <div class="batch-card"><h4>${esc(c.label)}</h4><p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(c.desc)}</p>
-      <button class="btn btn-sm btn-primary" data-ai-action="${esc(c.id)}">Run</button></div>`).join('');
+      <button class="btn btn-sm btn-primary" data-ai-action="${esc(c.id)}">Run</button></div>`,
+      )
+      .join('');
     bindAIEvents({ toast, refresh });
   });
 
@@ -2797,7 +3157,9 @@ function bindAIEvents({ toast, refresh }) {
 function bindFeesEvents({ showModal, closeModal, toast, refresh }) {
   const reloadTable = () => {
     const now = new Date();
-    const monthVal = document.getElementById('feeMonth')?.value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const monthVal =
+      document.getElementById('feeMonth')?.value ||
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const periodStart = `${monthVal}-01`;
     const body = document.getElementById('invoiceTableBody');
     if (body) body.innerHTML = invoiceRows(getInvoices(), periodStart);
@@ -2826,7 +3188,10 @@ function bindFeesEvents({ showModal, closeModal, toast, refresh }) {
   document.querySelector('[data-action="send-overdue-reminders"]')?.addEventListener('click', async () => {
     const results = await sendBulkFeeReminders({ status: 'overdue' });
     const sent = results.filter((r) => r.ok).length;
-    toast(sent ? `Sent ${sent} overdue reminder(s)` : 'No overdue invoices with parent phone', sent ? 'success' : 'info');
+    toast(
+      sent ? `Sent ${sent} overdue reminder(s)` : 'No overdue invoices with parent phone',
+      sent ? 'success' : 'info',
+    );
     refresh();
   });
 
@@ -2908,10 +3273,12 @@ function bindSettingsEvents({ toast, refresh }) {
   document.querySelector('[data-action="save-admin-teacher-link"]')?.addEventListener('click', () => {
     const enabled = document.getElementById('adminAlsoTeaches')?.checked;
     const teacherId = document.getElementById('adminTeacherLink')?.value || '';
-    const subjects = document.getElementById('adminTeachSubjects')?.value
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean) || [];
+    const subjects =
+      document
+        .getElementById('adminTeachSubjects')
+        ?.value.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean) || [];
     const result = saveCenterAdminTeacherLink({ enabled, teacherId, subjects });
     if (!result.ok) return toast(result.error || 'Could not save teaching profile', 'error');
     toast(enabled ? 'Teaching profile linked' : 'Teaching profile removed', 'success');
@@ -2926,7 +3293,12 @@ function bindSettingsEvents({ toast, refresh }) {
       listingEnabled: document.getElementById('listEnabled').checked,
       publicTagline: document.getElementById('listTagline').value.trim(),
       city: document.getElementById('listCity').value.trim(),
-      publicSubjects: document.getElementById('listSubjects').value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20),
+      publicSubjects: document
+        .getElementById('listSubjects')
+        .value.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 20),
       categories: [...document.querySelectorAll('[data-listing-cat]:checked')].map((el) => el.dataset.listingCat),
     });
     toast('Marketplace listing saved', 'success');

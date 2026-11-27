@@ -116,7 +116,7 @@ const TEACHER_ACCESS = {
   projects: ['own', 'none'],
   interventions: ['own', 'none'],
   messages: ['own', 'create'],
-  parentInquiries: ['own', 'none'],
+  parentInquiries: ['own', 'merge'], // reply to their students' parents; the message itself stays
   aiHistory: ['own', 'own'],
   tutorReviews: ['own', 'none'], // reviews about them
   commTemplates: ['all', 'none'],
@@ -215,6 +215,26 @@ export function isOwnRecord(collection, record, key, ctx) {
     default:
       return false;
   }
+}
+
+/**
+ * A teacher's 'merge' write on a parent inquiry: only new replies are added (as the teacher)
+ * and the status moves to 'answered'. The parent's message and earlier replies never change.
+ */
+export function mergeInquiryReplies(stored, incoming) {
+  const before = Array.isArray(stored?.replies) ? stored.replies : [];
+  const added = (Array.isArray(incoming?.replies) ? incoming.replies : [])
+    .slice(before.length)
+    .filter((r) => r && typeof r.message === 'string' && r.message.trim())
+    .map((r) => ({
+      id: String(r.id || '').slice(0, 64),
+      at: String(r.at || '').slice(0, 40),
+      byRole: 'teacher',
+      byName: String(r.byName || 'Teacher').slice(0, 80),
+      message: r.message.trim().slice(0, 2000),
+    }));
+  if (!added.length) return stored;
+  return { ...stored, replies: [...before, ...added], status: 'answered' };
 }
 
 /** Settings fields that only admins may see (API keys). */

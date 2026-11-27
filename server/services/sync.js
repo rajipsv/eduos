@@ -5,7 +5,15 @@
 //   conflict  someone else changed it first; `record` is the current copy (null if deleted)
 //   forbidden this user may not make that change
 //   invalid   the data failed validation
-import { COLLECTIONS, SECRET_SETTINGS_FIELDS, ADMIN_ROLES, recordKey, writeMode, isOwnRecord } from '../../js/sync-rules.js';
+import {
+  COLLECTIONS,
+  SECRET_SETTINGS_FIELDS,
+  ADMIN_ROLES,
+  recordKey,
+  writeMode,
+  isOwnRecord,
+  mergeInquiryReplies,
+} from '../../js/sync-rules.js';
 import { getPool } from '../db.js';
 import { rowToCenter, upsertCenter, getCenter, centerForViewer } from '../db/centers.js';
 import {
@@ -57,6 +65,10 @@ const MERGERS = {
         : s,
     );
     return { ...stored, sessions };
+  },
+  // Teachers reply to messages from their students' parents; the parent's text stays as sent.
+  parentInquiries(stored, incoming) {
+    return mergeInquiryReplies(stored, incoming);
   },
   // Families submit homework for their own children. Grades stay with the teacher.
   assignments(stored, incoming, ctx) {

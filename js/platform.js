@@ -1,6 +1,23 @@
 import { apiFetch } from './api-client.js';
-import { isDatabaseMode, getRawState, getState, persist, getStudents, getStudent, getTeachers, getTeacher, getBatch, getBatches, getStudentAttendanceStats, getStudentTestStats, getBatchProgress, getTeacherReport, getTests } from './store.js';
+import {
+  isDatabaseMode,
+  getRawState,
+  getState,
+  persist,
+  getStudents,
+  getStudent,
+  getTeachers,
+  getTeacher,
+  getBatch,
+  getBatches,
+  getStudentAttendanceStats,
+  getStudentTestStats,
+  getBatchProgress,
+  getTeacherReport,
+  getTests,
+} from './store.js';
 import { getUpcomingSessions } from './scheduler.js';
+import { FEEDBACK_AUTOMATION, sortInquiries } from './comm-rules.js';
 
 function uid(prefix = 'id') {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -49,12 +66,48 @@ export function ensurePlatformData(state) {
 
 function defaultCommTemplates() {
   return [
-    { id: 'tpl_att', name: 'Absence Alert', channel: 'whatsapp', event: 'attendance_absent', body: 'Dear {{parent}}, {{student}} was absent on {{date}}.' },
-    { id: 'tpl_hw', name: 'Homework Reminder', channel: 'email', event: 'homework_due', body: 'Reminder: {{assignment}} is due on {{dueDate}} for {{student}}.' },
-    { id: 'tpl_test', name: 'Test Results', channel: 'whatsapp', event: 'test_result', body: '{{student}} scored {{score}}/{{max}} on {{test}}.' },
-    { id: 'tpl_class', name: 'Class Reminder', channel: 'sms', event: 'class_upcoming', body: 'Class tomorrow: {{topic}} at {{time}}. Join: {{link}}' },
-    { id: 'tpl_fb', name: 'Teacher Feedback', channel: 'push', event: 'feedback', body: 'New feedback for {{student}} from {{teacher}}: {{message}}' },
-    { id: 'tpl_parent', name: 'Parent Progress Summary', channel: 'email', event: 'parent_summary', body: '{{summary}}' },
+    {
+      id: 'tpl_att',
+      name: 'Absence Alert',
+      channel: 'whatsapp',
+      event: 'attendance_absent',
+      body: 'Dear {{parent}}, {{student}} was absent on {{date}}.',
+    },
+    {
+      id: 'tpl_hw',
+      name: 'Homework Reminder',
+      channel: 'email',
+      event: 'homework_due',
+      body: 'Reminder: {{assignment}} is due on {{dueDate}} for {{student}}.',
+    },
+    {
+      id: 'tpl_test',
+      name: 'Test Results',
+      channel: 'whatsapp',
+      event: 'test_result',
+      body: '{{student}} scored {{score}}/{{max}} on {{test}}.',
+    },
+    {
+      id: 'tpl_class',
+      name: 'Class Reminder',
+      channel: 'sms',
+      event: 'class_upcoming',
+      body: 'Class tomorrow: {{topic}} at {{time}}. Join: {{link}}',
+    },
+    {
+      id: 'tpl_fb',
+      name: 'Teacher Feedback',
+      channel: 'push',
+      event: 'feedback',
+      body: 'New feedback for {{student}} from {{teacher}}: {{message}}',
+    },
+    {
+      id: 'tpl_parent',
+      name: 'Parent Progress Summary',
+      channel: 'email',
+      event: 'parent_summary',
+      body: '{{summary}}',
+    },
     { id: 'tpl_int', name: 'Intervention Alert', channel: 'whatsapp', event: 'intervention', body: '{{summary}}' },
   ];
 }
@@ -64,9 +117,31 @@ function defaultAutomations() {
     { id: 'auto_att', event: 'Student absent', channels: ['whatsapp', 'email'], enabled: true, templateId: 'tpl_att' },
     { id: 'auto_hw', event: 'Homework due in 24h', channels: ['whatsapp', 'sms'], enabled: true, templateId: 'tpl_hw' },
     { id: 'auto_test', event: 'Test marks recorded', channels: ['whatsapp'], enabled: true, templateId: 'tpl_test' },
-    { id: 'auto_class', event: 'Class in 24 hours', channels: ['sms', 'push'], enabled: false, templateId: 'tpl_class' },
-    { id: 'auto_parent', event: 'Parent progress summary', channels: ['email', 'whatsapp'], enabled: true, templateId: 'tpl_parent', eventKey: 'parent_summary' },
-    { id: 'auto_int', event: 'Intervention plan created', channels: ['whatsapp'], enabled: true, templateId: 'tpl_int', eventKey: 'intervention' },
+    {
+      id: 'auto_class',
+      event: 'Class in 24 hours',
+      channels: ['sms', 'push'],
+      enabled: false,
+      templateId: 'tpl_class',
+    },
+    {
+      id: 'auto_parent',
+      event: 'Parent progress summary',
+      channels: ['email', 'whatsapp'],
+      enabled: true,
+      templateId: 'tpl_parent',
+      eventKey: 'parent_summary',
+    },
+    {
+      id: 'auto_int',
+      event: 'Intervention plan created',
+      channels: ['whatsapp'],
+      enabled: true,
+      templateId: 'tpl_int',
+      eventKey: 'intervention',
+    },
+    // Added for existing centers too (mergeCommDefaults adds any default missing by id).
+    { ...FEEDBACK_AUTOMATION },
   ];
 }
 
@@ -110,7 +185,8 @@ function defaultMarketplace() {
       price: 'Free',
       rating: 4.6,
       installs: 3200,
-      description: 'Auto-attach Zoom join links to scheduled classes. You teach on Zoom — Tutorsala handles scheduling and reminders.',
+      description:
+        'Auto-attach Zoom join links to scheduled classes. You teach on Zoom — Tutorsala handles scheduling and reminders.',
       sdkId: 'sdk_zoom',
       linkView: 'schedule',
     },
@@ -193,7 +269,8 @@ function defaultMarketplace() {
       price: 'Free',
       rating: 4.6,
       installs: 720,
-      description: 'Parent-friendly monthly summary template — attendance, homework status, and tutor notes (not lesson content).',
+      description:
+        'Parent-friendly monthly summary template — attendance, homework status, and tutor notes (not lesson content).',
       templatePayload: {
         id: 'tpl_monthly',
         name: 'Monthly Progress Update',
@@ -211,7 +288,8 @@ function defaultMarketplace() {
       price: 'Contact',
       rating: 5.0,
       installs: 89,
-      description: 'External consultants for scaling centers, hiring, and operations — your teaching platform stays yours.',
+      description:
+        'External consultants for scaling centers, hiring, and operations — your teaching platform stays yours.',
       contact: 'hello@edugrowth.example',
     },
     {
@@ -222,7 +300,8 @@ function defaultMarketplace() {
       price: 'Contact',
       rating: 4.9,
       installs: 45,
-      description: 'External partner for tutor salaries, GST filing, and reconciling student fee collections with teacher payouts. Tutorsala handles academy ops — payroll and accounts stay with your bookkeeper.',
+      description:
+        'External partner for tutor salaries, GST filing, and reconciling student fee collections with teacher payouts. Tutorsala handles academy ops — payroll and accounts stay with your bookkeeper.',
       contact: 'ops@edubooks.example',
       tags: ['payroll', 'teachers', 'gst', 'bookkeeping'],
     },
@@ -257,8 +336,10 @@ export function getMarketplaceInstallHint(item) {
   if (item.type === 'template') return 'Templates appear in Communication Hub → Message Templates.';
   if (item.type === 'integration' && item.sdkId) return 'Finish OAuth/setup in Extensions → Connections.';
   if (item.type === 'integration' && item.linkView === 'commHub') return 'Configure channels in Communication Hub.';
-  if (item.type === 'integration' && item.linkView === 'schedule') return 'Join links appear on Class Schedule sessions.';
-  if (item.type === 'partner') return 'Contact the partner directly — Tutorsala does not process payroll or GST in-app.';
+  if (item.type === 'integration' && item.linkView === 'schedule')
+    return 'Join links appear on Class Schedule sessions.';
+  if (item.type === 'partner')
+    return 'Contact the partner directly — Tutorsala does not process payroll or GST in-app.';
   return 'Active in your academy operations.';
 }
 
@@ -288,19 +369,80 @@ export function seedPlatformDemo(state, students = [], batches = [], teachers = 
   const t2 = teachers[1];
 
   state.assignments = [
-    { id: uid('hw'), batchId: batch1.id, title: 'Newton Laws Problem Set', subject: 'Physics', dueDate: '2025-07-25', description: 'Solve problems 1-15 from chapter 4', submissions: { [students[0].id]: { status: 'submitted', grade: 'A', submittedAt: '2025-07-20' }, [students[1].id]: { status: 'pending' } } },
-    { id: uid('hw'), batchId: batch1.id, title: 'Chemical Reactions Lab Report', subject: 'Chemistry', dueDate: '2025-07-28', description: 'Lab report from last session', submissions: { [students[0].id]: { status: 'pending' }, [students[1].id]: { status: 'late' } } },
-    { id: uid('hw'), batchId: batch2.id, title: 'Quadratic Equations Practice', subject: 'Algebra', dueDate: '2025-07-24', description: 'Worksheet pages 12-18', submissions: { [students[2].id]: { status: 'submitted', grade: 'B+', submittedAt: '2025-07-21' } } },
+    {
+      id: uid('hw'),
+      batchId: batch1.id,
+      title: 'Newton Laws Problem Set',
+      subject: 'Physics',
+      dueDate: '2025-07-25',
+      description: 'Solve problems 1-15 from chapter 4',
+      submissions: {
+        [students[0].id]: { status: 'submitted', grade: 'A', submittedAt: '2025-07-20' },
+        [students[1].id]: { status: 'pending' },
+      },
+    },
+    {
+      id: uid('hw'),
+      batchId: batch1.id,
+      title: 'Chemical Reactions Lab Report',
+      subject: 'Chemistry',
+      dueDate: '2025-07-28',
+      description: 'Lab report from last session',
+      submissions: { [students[0].id]: { status: 'pending' }, [students[1].id]: { status: 'late' } },
+    },
+    {
+      id: uid('hw'),
+      batchId: batch2.id,
+      title: 'Quadratic Equations Practice',
+      subject: 'Algebra',
+      dueDate: '2025-07-24',
+      description: 'Worksheet pages 12-18',
+      submissions: { [students[2].id]: { status: 'submitted', grade: 'B+', submittedAt: '2025-07-21' } },
+    },
   ];
 
   state.lessonPlans = [
-    { id: uid('lp'), teacherId: t1.id, batchId: batch1.id, date: '2025-07-23', topic: 'Laws of Motion', objectives: 'Understand Newton\'s three laws', activities: 'Demo with carts, group discussion', homework: 'Problem set 1-10', quiz: '5 MCQ on Newton laws', status: 'ready' },
-    { id: uid('lp'), teacherId: t2.id, batchId: batch2.id, date: '2025-07-24', topic: 'Quadratic Equations', objectives: 'Solve by factoring and formula', activities: 'Whiteboard examples, pair practice', homework: 'Worksheet pages 12-18', quiz: '3 short answer questions', status: 'draft' },
+    {
+      id: uid('lp'),
+      teacherId: t1.id,
+      batchId: batch1.id,
+      date: '2025-07-23',
+      topic: 'Laws of Motion',
+      objectives: "Understand Newton's three laws",
+      activities: 'Demo with carts, group discussion',
+      homework: 'Problem set 1-10',
+      quiz: '5 MCQ on Newton laws',
+      status: 'ready',
+    },
+    {
+      id: uid('lp'),
+      teacherId: t2.id,
+      batchId: batch2.id,
+      date: '2025-07-24',
+      topic: 'Quadratic Equations',
+      objectives: 'Solve by factoring and formula',
+      activities: 'Whiteboard examples, pair practice',
+      homework: 'Worksheet pages 12-18',
+      quiz: '3 short answer questions',
+      status: 'draft',
+    },
   ];
 
   state.certificates = [
-    { id: uid('cert'), studentId: students[0].id, title: 'Physics Unit 1 Completion', issuedDate: '2025-07-01', type: 'completion' },
-    { id: uid('cert'), studentId: students[0].id, title: 'Perfect Attendance — June', issuedDate: '2025-07-01', type: 'achievement' },
+    {
+      id: uid('cert'),
+      studentId: students[0].id,
+      title: 'Physics Unit 1 Completion',
+      issuedDate: '2025-07-01',
+      type: 'completion',
+    },
+    {
+      id: uid('cert'),
+      studentId: students[0].id,
+      title: 'Perfect Attendance — June',
+      issuedDate: '2025-07-01',
+      type: 'achievement',
+    },
   ];
 
   state.skills = [
@@ -313,19 +455,72 @@ export function seedPlatformDemo(state, students = [], batches = [], teachers = 
   ];
 
   state.feedback = [
-    { id: uid('fb'), studentId: students[0].id, teacherId: t1.id, date: '2025-07-18', message: 'Excellent participation. Keep pushing on problem-solving speed.', type: 'positive' },
-    { id: uid('fb'), studentId: students[1].id, teacherId: t1.id, date: '2025-07-17', message: 'Needs more practice on chemical equations.', type: 'improvement' },
-    { id: uid('fb'), studentId: students[2].id, teacherId: t2.id, date: '2025-07-16', message: 'Strong improvement in algebra.', type: 'positive' },
+    {
+      id: uid('fb'),
+      studentId: students[0].id,
+      teacherId: t1.id,
+      date: '2025-07-18',
+      message: 'Excellent participation. Keep pushing on problem-solving speed.',
+      type: 'positive',
+    },
+    {
+      id: uid('fb'),
+      studentId: students[1].id,
+      teacherId: t1.id,
+      date: '2025-07-17',
+      message: 'Needs more practice on chemical equations.',
+      type: 'improvement',
+    },
+    {
+      id: uid('fb'),
+      studentId: students[2].id,
+      teacherId: t2.id,
+      date: '2025-07-16',
+      message: 'Strong improvement in algebra.',
+      type: 'positive',
+    },
   ];
 
   state.projects = [
-    { id: uid('proj'), studentId: students[0].id, batchId: batch1.id, title: 'Science Fair: Renewable Energy Model', status: 'in_progress', grade: null },
-    { id: uid('proj'), studentId: students[2].id, batchId: batch2.id, title: 'Math Portfolio: Real-world Statistics', status: 'completed', grade: 'A' },
+    {
+      id: uid('proj'),
+      studentId: students[0].id,
+      batchId: batch1.id,
+      title: 'Science Fair: Renewable Energy Model',
+      status: 'in_progress',
+      grade: null,
+    },
+    {
+      id: uid('proj'),
+      studentId: students[2].id,
+      batchId: batch2.id,
+      title: 'Math Portfolio: Real-world Statistics',
+      status: 'completed',
+      grade: 'A',
+    },
   ];
 
   state.interventions = [
-    { id: uid('int'), studentId: students[1].id, title: 'Extra chemistry practice sessions', reason: 'Low progress in Chemical Reactions', status: 'active', priority: 'high', createdAt: '2025-07-17', actions: ['Schedule 2 remedial classes', 'Send homework reminders'] },
-    { id: uid('int'), studentId: students[0].id, title: 'Maintain excellence streak', reason: 'Success score above 80', status: 'monitoring', priority: 'low', createdAt: '2025-07-18', actions: ['Assign advanced physics project'] },
+    {
+      id: uid('int'),
+      studentId: students[1].id,
+      title: 'Extra chemistry practice sessions',
+      reason: 'Low progress in Chemical Reactions',
+      status: 'active',
+      priority: 'high',
+      createdAt: '2025-07-17',
+      actions: ['Schedule 2 remedial classes', 'Send homework reminders'],
+    },
+    {
+      id: uid('int'),
+      studentId: students[0].id,
+      title: 'Maintain excellence streak',
+      reason: 'Success score above 80',
+      status: 'monitoring',
+      priority: 'low',
+      createdAt: '2025-07-18',
+      actions: ['Assign advanced physics project'],
+    },
   ];
 
   state.tutorAvailability = {
@@ -344,22 +539,73 @@ export function seedPlatformDemo(state, students = [], batches = [], teachers = 
   };
 
   state.tutorPd = [
-    { id: uid('pd'), teacherId: t1.id, title: 'Differentiated Instruction Workshop', type: 'course', hours: 6, date: '2025-07-10', status: 'completed' },
-    { id: uid('pd'), teacherId: t2.id, title: 'Online Assessment Best Practices', type: 'webinar', hours: 2, date: '2025-07-15', status: 'completed' },
+    {
+      id: uid('pd'),
+      teacherId: t1.id,
+      title: 'Differentiated Instruction Workshop',
+      type: 'course',
+      hours: 6,
+      date: '2025-07-10',
+      status: 'completed',
+    },
+    {
+      id: uid('pd'),
+      teacherId: t2.id,
+      title: 'Online Assessment Best Practices',
+      type: 'webinar',
+      hours: 2,
+      date: '2025-07-15',
+      status: 'completed',
+    },
   ];
 
   state.parentPreferences = {
-    [students[0].id]: { notifyAttendance: true, notifyTests: true, notifyHomework: true, notifyFeedback: true, preferredChannel: 'whatsapp', language: 'English' },
-    [students[1].id]: { notifyAttendance: true, notifyTests: true, notifyHomework: false, notifyFeedback: true, preferredChannel: 'email', language: 'English' },
-    [students[2].id]: { notifyAttendance: true, notifyTests: true, notifyHomework: true, notifyFeedback: true, preferredChannel: 'whatsapp', language: 'Hindi' },
+    [students[0].id]: {
+      notifyAttendance: true,
+      notifyTests: true,
+      notifyHomework: true,
+      notifyFeedback: true,
+      preferredChannel: 'whatsapp',
+      language: 'English',
+    },
+    [students[1].id]: {
+      notifyAttendance: true,
+      notifyTests: true,
+      notifyHomework: false,
+      notifyFeedback: true,
+      preferredChannel: 'email',
+      language: 'English',
+    },
+    [students[2].id]: {
+      notifyAttendance: true,
+      notifyTests: true,
+      notifyHomework: true,
+      notifyFeedback: true,
+      preferredChannel: 'whatsapp',
+      language: 'Hindi',
+    },
   };
 
   if (!state.webhooks.length) {
-    state.webhooks = [{ id: uid('wh'), url: 'https://hooks.example.com/tutorsala', events: ['student.created', 'attendance.marked'], active: true }];
+    state.webhooks = [
+      {
+        id: uid('wh'),
+        url: 'https://hooks.example.com/tutorsala',
+        events: ['student.created', 'attendance.marked'],
+        active: true,
+      },
+    ];
   }
   if (!state.apiEventLog.length) {
     state.apiEventLog = [
-      { id: uid('apilog'), method: 'GET', path: '/v1/students', status: 200, summary: 'GET /v1/students → 200', timestamp: new Date(Date.now() - 3600000).toISOString() },
+      {
+        id: uid('apilog'),
+        method: 'GET',
+        path: '/v1/students',
+        status: 200,
+        summary: 'GET /v1/students → 200',
+        timestamp: new Date(Date.now() - 3600000).toISOString(),
+      },
     ];
   }
   const zoomMp = state.marketplace.find((i) => i.id === 'mp_zoom');
@@ -413,7 +659,11 @@ export function getCertificates(studentId) {
 }
 
 export function saveCertificate(c) {
-  ensurePlatformData(getState()).certificates.push({ ...c, id: uid('cert'), issuedDate: c.issuedDate || new Date().toISOString().slice(0, 10) });
+  ensurePlatformData(getState()).certificates.push({
+    ...c,
+    id: uid('cert'),
+    issuedDate: c.issuedDate || new Date().toISOString().slice(0, 10),
+  });
   persist();
 }
 
@@ -425,25 +675,27 @@ export function getFeedback(studentId) {
   return ensurePlatformData(getState()).feedback.filter((f) => !studentId || f.studentId === studentId);
 }
 
-export function saveFeedback(fb) {
+/** Saves teacher feedback and tells the parent. Returns { entry, results } so the UI can say what was sent. */
+export async function saveFeedback(fb) {
   const entry = { ...fb, id: uid('fb'), date: fb.date || new Date().toISOString().slice(0, 10) };
   ensurePlatformData(getState()).feedback.push(entry);
   persist();
   const student = getStudent(fb.studentId);
   const teacher = getTeachers().find((t) => t.id === fb.teacherId);
+  let results = [];
   if (student) {
-    import('./communication.js').then(({ dispatchCommunicationEvent }) => {
-      dispatchCommunicationEvent('feedback', {
-        student: student.name,
-        parent: student.parentName,
-        parentPhone: student.parentPhone,
-        parentEmail: student.parentEmail,
-        teacher: teacher?.name || 'Teacher',
-        message: fb.message,
-      });
+    const { dispatchCommunicationEvent } = await import('./communication.js');
+    results = await dispatchCommunicationEvent('feedback', {
+      student: student.name,
+      parent: student.parentName,
+      parentPhone: student.parentPhone,
+      parentEmail: student.parentEmail,
+      teacher: teacher?.name || 'Teacher',
+      message: fb.message,
+      studentId: student.id,
     });
   }
-  return entry;
+  return { entry, results };
 }
 
 export function getProjects(studentId) {
@@ -516,7 +768,10 @@ export function getMarketplaceStats() {
     integrations: items.filter((i) => i.type === 'integration').length,
     templates: items.filter((i) => i.type === 'template').length,
     partners: items.filter((i) => i.type === 'partner').length,
-    byType: items.reduce((acc, i) => { acc[i.type] = (acc[i.type] || 0) + 1; return acc; }, {}),
+    byType: items.reduce((acc, i) => {
+      acc[i.type] = (acc[i.type] || 0) + 1;
+      return acc;
+    }, {}),
   };
 }
 
@@ -526,10 +781,12 @@ export function searchMarketplace(query, type) {
     const q = query.toLowerCase();
     items = items.filter((i) => {
       const tags = (i.tags || []).join(' ');
-      return i.title.toLowerCase().includes(q)
-        || i.description.toLowerCase().includes(q)
-        || i.author.toLowerCase().includes(q)
-        || tags.toLowerCase().includes(q);
+      return (
+        i.title.toLowerCase().includes(q) ||
+        i.description.toLowerCase().includes(q) ||
+        i.author.toLowerCase().includes(q) ||
+        tags.toLowerCase().includes(q)
+      );
     });
   }
   return items;
@@ -640,8 +897,14 @@ export const API_ENDPOINTS = [
 ];
 
 export const WEBHOOK_EVENTS = [
-  'student.created', 'student.updated', 'attendance.marked', 'test.recorded',
-  'lead.created', 'lead.converted', 'assignment.submitted', 'message.sent',
+  'student.created',
+  'student.updated',
+  'attendance.marked',
+  'test.recorded',
+  'lead.created',
+  'lead.converted',
+  'assignment.submitted',
+  'message.sent',
 ];
 
 export function simulateApiCall(method, path) {
@@ -670,14 +933,70 @@ export function simulateApiCall(method, path) {
 
 function defaultSdkIntegrations() {
   return [
-    { id: 'sdk_js', name: 'JavaScript SDK', version: '1.2.0', installed: true, command: 'npm install @tutorsala/sdk', docs: 'https://docs.tutorsala.app/sdk/js' },
-    { id: 'sdk_py', name: 'Python SDK', version: '1.1.0', installed: false, command: 'pip install tutorsala-sdk', docs: 'https://docs.tutorsala.app/sdk/python' },
-    { id: 'sdk_zapier', name: 'Zapier', version: '1.0.0', installed: false, command: 'Connect via Zapier marketplace', docs: 'https://zapier.com/apps/tutorsala' },
-    { id: 'sdk_zoom', name: 'Zoom Connector', version: '2.0.1', installed: true, command: 'OAuth connect in Settings', docs: 'https://docs.tutorsala.app/integrations/zoom' },
-    { id: 'sdk_gcal', name: 'Google Calendar', version: '1.3.0', installed: false, command: 'OAuth connect in Settings', docs: 'https://docs.tutorsala.app/integrations/google-calendar' },
-    { id: 'sdk_openai', name: 'OpenAI', version: '1.0.0', installed: true, command: 'Add API key in Settings', docs: 'https://docs.tutorsala.app/integrations/openai' },
-    { id: 'sdk_twilio', name: 'Twilio SMS', version: '1.0.0', installed: false, command: 'Configure in Communication Hub', docs: 'https://docs.tutorsala.app/integrations/twilio' },
-    { id: 'sdk_stripe', name: 'Stripe', version: '0.9.0', installed: false, command: 'Coming with Payments layer', docs: 'https://docs.tutorsala.app/integrations/stripe' },
+    {
+      id: 'sdk_js',
+      name: 'JavaScript SDK',
+      version: '1.2.0',
+      installed: true,
+      command: 'npm install @tutorsala/sdk',
+      docs: 'https://docs.tutorsala.app/sdk/js',
+    },
+    {
+      id: 'sdk_py',
+      name: 'Python SDK',
+      version: '1.1.0',
+      installed: false,
+      command: 'pip install tutorsala-sdk',
+      docs: 'https://docs.tutorsala.app/sdk/python',
+    },
+    {
+      id: 'sdk_zapier',
+      name: 'Zapier',
+      version: '1.0.0',
+      installed: false,
+      command: 'Connect via Zapier marketplace',
+      docs: 'https://zapier.com/apps/tutorsala',
+    },
+    {
+      id: 'sdk_zoom',
+      name: 'Zoom Connector',
+      version: '2.0.1',
+      installed: true,
+      command: 'OAuth connect in Settings',
+      docs: 'https://docs.tutorsala.app/integrations/zoom',
+    },
+    {
+      id: 'sdk_gcal',
+      name: 'Google Calendar',
+      version: '1.3.0',
+      installed: false,
+      command: 'OAuth connect in Settings',
+      docs: 'https://docs.tutorsala.app/integrations/google-calendar',
+    },
+    {
+      id: 'sdk_openai',
+      name: 'OpenAI',
+      version: '1.0.0',
+      installed: true,
+      command: 'Add API key in Settings',
+      docs: 'https://docs.tutorsala.app/integrations/openai',
+    },
+    {
+      id: 'sdk_twilio',
+      name: 'Twilio SMS',
+      version: '1.0.0',
+      installed: false,
+      command: 'Configure in Communication Hub',
+      docs: 'https://docs.tutorsala.app/integrations/twilio',
+    },
+    {
+      id: 'sdk_stripe',
+      name: 'Stripe',
+      version: '0.9.0',
+      installed: false,
+      command: 'Coming with Payments layer',
+      docs: 'https://docs.tutorsala.app/integrations/stripe',
+    },
   ];
 }
 
@@ -731,12 +1050,14 @@ export function normalizeTutorAvailability(data) {
   const { startTime, endTime } = parseLegacyAvailabilityHours(data.hours);
   if ((data.days || []).length || startTime || endTime) {
     return {
-      slots: [{
-        id: uid('slot'),
-        days: [...(data.days || [])],
-        startTime,
-        endTime,
-      }],
+      slots: [
+        {
+          id: uid('slot'),
+          days: [...(data.days || [])],
+          startTime,
+          endTime,
+        },
+      ],
     };
   }
   return { slots: [] };
@@ -745,11 +1066,13 @@ export function normalizeTutorAvailability(data) {
 export function formatTutorAvailabilitySummary(data) {
   const { slots } = normalizeTutorAvailability(data);
   if (!slots.length) return 'Not set';
-  return slots.map((s) => {
-    const days = (s.days || []).map((d) => AVAIL_DAY_SHORT[d] || d).join(', ') || 'Any day';
-    const time = s.startTime && s.endTime ? `${s.startTime}–${s.endTime}` : (s.startTime || s.endTime || '—');
-    return `${days} · ${time}`;
-  }).join(' · ');
+  return slots
+    .map((s) => {
+      const days = (s.days || []).map((d) => AVAIL_DAY_SHORT[d] || d).join(', ') || 'Any day';
+      const time = s.startTime && s.endTime ? `${s.startTime}–${s.endTime}` : s.startTime || s.endTime || '—';
+      return `${days} · ${time}`;
+    })
+    .join(' · ');
 }
 
 function sharedAvailabilityDays(daysA, daysB) {
@@ -762,8 +1085,10 @@ function sameAvailabilityDaySet(daysA, daysB) {
 }
 
 function availabilityTimeToMinutes(time) {
-  const [hours, minutes] = String(time || '0:0').split(':').map(Number);
-  return (hours * 60) + (minutes || 0);
+  const [hours, minutes] = String(time || '0:0')
+    .split(':')
+    .map(Number);
+  return hours * 60 + (minutes || 0);
 }
 
 function availabilityOverlapMinutes(startA, endA, startB, endB) {
@@ -784,34 +1109,32 @@ function availabilityTimesOverlap(startA, endA, startB, endB) {
 function pickBestSlotForBatch(batch, slots = []) {
   if (!batch || !slots.length) return null;
 
-  const candidates = slots.filter((s) =>
-    sharedAvailabilityDays(batch.scheduleDays, s.days).length
-    && availabilityTimesOverlap(batch.startTime, batch.endTime, s.startTime, s.endTime),
+  const candidates = slots.filter(
+    (s) =>
+      sharedAvailabilityDays(batch.scheduleDays, s.days).length &&
+      availabilityTimesOverlap(batch.startTime, batch.endTime, s.startTime, s.endTime),
   );
   if (!candidates.length) return null;
 
-  const exact = candidates.find((s) =>
-    sameAvailabilityDaySet(s.days, batch.scheduleDays)
-    && s.startTime === batch.startTime
-    && s.endTime === batch.endTime,
+  const exact = candidates.find(
+    (s) =>
+      sameAvailabilityDaySet(s.days, batch.scheduleDays) &&
+      s.startTime === batch.startTime &&
+      s.endTime === batch.endTime,
   );
   if (exact) return exact;
 
-  const containing = candidates.filter((s) =>
-    s.startTime <= batch.startTime && s.endTime >= batch.endTime,
-  );
+  const containing = candidates.filter((s) => s.startTime <= batch.startTime && s.endTime >= batch.endTime);
   if (containing.length) {
     return containing.reduce((best, slot) =>
-      (availabilitySlotSpanMinutes(slot) < availabilitySlotSpanMinutes(best) ? slot : best),
+      availabilitySlotSpanMinutes(slot) < availabilitySlotSpanMinutes(best) ? slot : best,
     );
   }
 
-  const contained = candidates.filter((s) =>
-    batch.startTime <= s.startTime && batch.endTime >= s.endTime,
-  );
+  const contained = candidates.filter((s) => batch.startTime <= s.startTime && batch.endTime >= s.endTime);
   if (contained.length) {
     return contained.reduce((best, slot) =>
-      (availabilitySlotSpanMinutes(slot) > availabilitySlotSpanMinutes(best) ? slot : best),
+      availabilitySlotSpanMinutes(slot) > availabilitySlotSpanMinutes(best) ? slot : best,
     );
   }
 
@@ -889,18 +1212,29 @@ export function computeSuccessScore(studentId) {
   const hwRate = assignments.length ? Math.round((submitted / assignments.length) * 100) : 70;
   const skillAvg = skills.length ? Math.round(skills.reduce((s, k) => s + k.progress, 0) / skills.length) : 50;
 
-  const score = Math.round(att.rate * 0.25 + (tests.avg || 50) * 0.3 + curriculum.percent * 0.2 + hwRate * 0.15 + skillAvg * 0.1);
+  const score = Math.round(
+    att.rate * 0.25 + (tests.avg || 50) * 0.3 + curriculum.percent * 0.2 + hwRate * 0.15 + skillAvg * 0.1,
+  );
 
   const strengths = [];
   const weaknesses = [];
   const recommendations = [];
 
   if (att.rate >= 85) strengths.push('Strong attendance consistency');
-  else { weaknesses.push('Attendance needs improvement'); recommendations.push('Set up parent reminders for missed classes'); }
+  else {
+    weaknesses.push('Attendance needs improvement');
+    recommendations.push('Set up parent reminders for missed classes');
+  }
   if ((tests.avg || 0) >= 75) strengths.push('Good test performance');
-  else { weaknesses.push('Test scores below target'); recommendations.push('Schedule extra practice for weak topics'); }
+  else {
+    weaknesses.push('Test scores below target');
+    recommendations.push('Schedule extra practice for weak topics');
+  }
   if (hwRate >= 80) strengths.push('Homework completion on track');
-  else { weaknesses.push('Missing homework submissions'); recommendations.push('Send homework reminders via WhatsApp'); }
+  else {
+    weaknesses.push('Missing homework submissions');
+    recommendations.push('Send homework reminders via WhatsApp');
+  }
   for (const sk of skills.filter((s) => s.progress < 50)) {
     weaknesses.push(`Low progress in ${sk.subject}`);
     recommendations.push(`Assign targeted ${sk.subject} practice`);
@@ -908,7 +1242,19 @@ export function computeSuccessScore(studentId) {
   if (!strengths.length) strengths.push('Engaged in learning program');
   if (!recommendations.length) recommendations.push('Continue current learning path');
 
-  return { score, strengths, weaknesses, recommendations, breakdown: { attendance: att.rate, tests: tests.avg, curriculum: curriculum.percent, homework: hwRate, skills: skillAvg } };
+  return {
+    score,
+    strengths,
+    weaknesses,
+    recommendations,
+    breakdown: {
+      attendance: att.rate,
+      tests: tests.avg,
+      curriculum: curriculum.percent,
+      homework: hwRate,
+      skills: skillAvg,
+    },
+  };
 }
 
 export function generateLessonPlanAI(topic) {
@@ -930,7 +1276,13 @@ export function saveIntervention(intervention) {
   const s = ensurePlatformData(getState());
   const idx = s.interventions.findIndex((i) => i.id === intervention.id);
   if (idx >= 0) s.interventions[idx] = intervention;
-  else s.interventions.push({ ...intervention, id: uid('int'), createdAt: intervention.createdAt || new Date().toISOString().slice(0, 10), status: intervention.status || 'active' });
+  else
+    s.interventions.push({
+      ...intervention,
+      id: uid('int'),
+      createdAt: intervention.createdAt || new Date().toISOString().slice(0, 10),
+      status: intervention.status || 'active',
+    });
   persist();
 }
 
@@ -949,23 +1301,43 @@ export function buildLearningJourney(studentId) {
   const events = [];
   const att = getStudentAttendanceStats(studentId);
   for (const r of att.records.slice(0, 8)) {
-    events.push({ date: r.date, type: 'attendance', label: `Attendance: ${r.status}`, icon: r.status === 'present' ? '✓' : r.status === 'absent' ? '✗' : '⏰' });
+    events.push({
+      date: r.date,
+      type: 'attendance',
+      label: `Attendance: ${r.status}`,
+      icon: r.status === 'present' ? '✓' : r.status === 'absent' ? '✗' : '⏰',
+    });
   }
   for (const t of getStudentTestStats(studentId).results.slice(0, 6)) {
     events.push({ date: t.date, type: 'test', label: `${t.test}: ${t.score}/${t.max} (${t.pct}%)`, icon: '📝' });
   }
   for (const a of getAssignments().filter((x) => x.submissions?.[studentId])) {
     const sub = a.submissions[studentId];
-    events.push({ date: sub.submittedAt || a.dueDate, type: 'homework', label: `${a.title}: ${sub.status}${sub.grade ? ' · ' + sub.grade : ''}`, icon: '📚' });
+    events.push({
+      date: sub.submittedAt || a.dueDate,
+      type: 'homework',
+      label: `${a.title}: ${sub.status}${sub.grade ? ' · ' + sub.grade : ''}`,
+      icon: '📚',
+    });
   }
   for (const f of getFeedback(studentId)) {
-    events.push({ date: f.date, type: 'feedback', label: `Feedback: ${f.message.slice(0, 60)}${f.message.length > 60 ? '…' : ''}`, icon: '💬' });
+    events.push({
+      date: f.date,
+      type: 'feedback',
+      label: `Feedback: ${f.message.slice(0, 60)}${f.message.length > 60 ? '…' : ''}`,
+      icon: '💬',
+    });
   }
   for (const c of getCertificates(studentId)) {
     events.push({ date: c.issuedDate, type: 'certificate', label: `Certificate: ${c.title}`, icon: '🏆' });
   }
   for (const p of getProjects(studentId)) {
-    events.push({ date: p.completedAt || new Date().toISOString().slice(0, 10), type: 'project', label: `Project: ${p.title} (${p.status})`, icon: '🔬' });
+    events.push({
+      date: p.completedAt || new Date().toISOString().slice(0, 10),
+      type: 'project',
+      label: `Project: ${p.title} (${p.status})`,
+      icon: '🔬',
+    });
   }
   return events.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -993,7 +1365,13 @@ export function updateSkillProgress(studentId, subject, progress) {
   const s = ensurePlatformData(getState());
   let sk = s.skills.find((k) => k.studentId === studentId && k.subject === subject);
   if (sk) sk.progress = Math.min(100, Math.max(0, progress));
-  else s.skills.push({ studentId, subject, level: progress >= 70 ? 'Advanced' : progress >= 45 ? 'Intermediate' : 'Beginner', progress });
+  else
+    s.skills.push({
+      studentId,
+      subject,
+      level: progress >= 70 ? 'Advanced' : progress >= 45 ? 'Intermediate' : 'Beginner',
+      progress,
+    });
   persist();
 }
 
@@ -1017,16 +1395,36 @@ export function generateInterventionPlan(studentId) {
   const priority = success.score < 60 ? 'high' : 'medium';
   const rules = [];
   if (b.attendance < 85) {
-    rules.push({ key: 'attendance', title: 'Improve attendance', reason: `Attendance ${b.attendance}% (target 85%)`, actions: ['Set up parent reminders for missed classes', 'Call the parent to understand the absences'] });
+    rules.push({
+      key: 'attendance',
+      title: 'Improve attendance',
+      reason: `Attendance ${b.attendance}% (target 85%)`,
+      actions: ['Set up parent reminders for missed classes', 'Call the parent to understand the absences'],
+    });
   }
   if ((b.tests || 0) < 75) {
-    rules.push({ key: 'tests', title: 'Lift test scores', reason: b.tests ? `Test average ${b.tests}% (target 75%)` : 'No test scores recorded yet', actions: ['Schedule extra practice for weak topics', 'Review the last test with the student'] });
+    rules.push({
+      key: 'tests',
+      title: 'Lift test scores',
+      reason: b.tests ? `Test average ${b.tests}% (target 75%)` : 'No test scores recorded yet',
+      actions: ['Schedule extra practice for weak topics', 'Review the last test with the student'],
+    });
   }
   if (b.homework < 80) {
-    rules.push({ key: 'homework', title: 'Catch up on homework', reason: `Homework submitted ${b.homework}% (target 80%)`, actions: ['Send homework reminders via WhatsApp', 'Agree a weekly homework time with the parent'] });
+    rules.push({
+      key: 'homework',
+      title: 'Catch up on homework',
+      reason: `Homework submitted ${b.homework}% (target 80%)`,
+      actions: ['Send homework reminders via WhatsApp', 'Agree a weekly homework time with the parent'],
+    });
   }
   for (const sk of getSkills(studentId).filter((x) => x.progress < 50)) {
-    rules.push({ key: `skill:${sk.subject}`, title: `Strengthen ${sk.subject}`, reason: `${sk.subject} progress ${sk.progress}% (target 50%)`, actions: [`Assign targeted ${sk.subject} practice`] });
+    rules.push({
+      key: `skill:${sk.subject}`,
+      title: `Strengthen ${sk.subject}`,
+      reason: `${sk.subject} progress ${sk.progress}% (target 50%)`,
+      actions: [`Assign targeted ${sk.subject} practice`],
+    });
   }
   const plans = rules.map((r) => ({ studentId, ...r, priority, status: 'active' }));
   if (!plans.length) {
@@ -1098,7 +1496,9 @@ export function generateParentSummary(studentId) {
   const success = computeSuccessScore(studentId);
   if (!student || !success) return '';
   const skills = getSkills(studentId);
-  const pendingHw = getAssignments().filter((a) => a.batchId === student.batchId && a.submissions?.[studentId]?.status === 'pending').length;
+  const pendingHw = getAssignments().filter(
+    (a) => a.batchId === student.batchId && a.submissions?.[studentId]?.status === 'pending',
+  ).length;
   const recentFb = getFeedback(studentId)[0];
 
   return `Progress Summary — ${student.name}
@@ -1122,21 +1522,23 @@ ${recentFb ? `Latest teacher feedback (${recentFb.date}): ${recentFb.message}` :
 }
 
 export function getAllStudentsSuccessOverview() {
-  return getStudents().map((s) => {
-    const success = computeSuccessScore(s.id);
-    const batch = getBatch(s.batchId);
-    return {
-      id: s.id,
-      name: s.name,
-      batch: batch?.name,
-      score: success?.score ?? 0,
-      attendance: success?.breakdown?.attendance ?? 0,
-      tests: success?.breakdown?.tests ?? 0,
-      homework: success?.breakdown?.homework ?? 0,
-      interventions: getInterventions(s.id).filter((i) => i.status === 'active').length,
-      risk: (success?.score ?? 100) < 60 ? 'high' : (success?.score ?? 100) < 75 ? 'medium' : 'low',
-    };
-  }).sort((a, b) => a.score - b.score);
+  return getStudents()
+    .map((s) => {
+      const success = computeSuccessScore(s.id);
+      const batch = getBatch(s.batchId);
+      return {
+        id: s.id,
+        name: s.name,
+        batch: batch?.name,
+        score: success?.score ?? 0,
+        attendance: success?.breakdown?.attendance ?? 0,
+        tests: success?.breakdown?.tests ?? 0,
+        homework: success?.breakdown?.homework ?? 0,
+        interventions: getInterventions(s.id).filter((i) => i.status === 'active').length,
+        risk: (success?.score ?? 100) < 60 ? 'high' : (success?.score ?? 100) < 75 ? 'medium' : 'low',
+      };
+    })
+    .sort((a, b) => a.score - b.score);
 }
 
 export async function sendParentSummary(studentId) {
@@ -1162,14 +1564,16 @@ export async function checkHomeworkReminders() {
     for (const s of getStudents(a.batchId)) {
       const sub = a.submissions?.[s.id];
       if (sub?.status === 'submitted') continue;
-      results.push(...(await dispatchCommunicationEvent('homework_due', {
-        student: s.name,
-        parent: s.parentName,
-        parentPhone: s.parentPhone,
-        parentEmail: s.parentEmail,
-        assignment: a.title,
-        dueDate: a.dueDate,
-      })));
+      results.push(
+        ...(await dispatchCommunicationEvent('homework_due', {
+          student: s.name,
+          parent: s.parentName,
+          parentPhone: s.parentPhone,
+          parentEmail: s.parentEmail,
+          assignment: a.title,
+          dueDate: a.dueDate,
+        })),
+      );
     }
   }
   return results;
@@ -1190,7 +1594,10 @@ export function computeTutorPerformance(teacherId) {
   for (const s of students) {
     attSum += getStudentAttendanceStats(s.id).rate;
     const t = getStudentTestStats(s.id);
-    if (t.avg) { testSum += t.avg; testCount++; }
+    if (t.avg) {
+      testSum += t.avg;
+      testCount++;
+    }
   }
   const avgAtt = students.length ? Math.round(attSum / students.length) : 0;
   const avgTest = testCount ? Math.round(testSum / testCount) : 0;
@@ -1208,7 +1615,9 @@ export function computeTutorPerformance(teacherId) {
   }
   const hwReviewRate = hwTotal ? Math.round((hwGraded / hwTotal) * 100) : 100;
   const curriculum = report?.completionRate ?? 0;
-  const planScore = plans.length ? Math.round(((delivered + plans.filter((p) => p.status === 'ready').length) / plans.length) * 100) : 80;
+  const planScore = plans.length
+    ? Math.round(((delivered + plans.filter((p) => p.status === 'ready').length) / plans.length) * 100)
+    : 80;
 
   const score = Math.round(avgAtt * 0.2 + avgTest * 0.2 + curriculum * 0.2 + hwReviewRate * 0.2 + planScore * 0.2);
 
@@ -1216,11 +1625,20 @@ export function computeTutorPerformance(teacherId) {
   const improvements = [];
   const recommendations = [];
   if (avgAtt >= 80) strengths.push('Students maintain strong attendance');
-  else { improvements.push('Student attendance below target'); recommendations.push('Coordinate with parents on absenteeism'); }
+  else {
+    improvements.push('Student attendance below target');
+    recommendations.push('Coordinate with parents on absenteeism');
+  }
   if (avgTest >= 75) strengths.push('Solid student test outcomes');
-  else { improvements.push('Class test averages need lift'); recommendations.push('Add remedial sessions for weak topics'); }
+  else {
+    improvements.push('Class test averages need lift');
+    recommendations.push('Add remedial sessions for weak topics');
+  }
   if (hwReviewRate >= 85) strengths.push('Timely homework grading');
-  else { improvements.push('Homework grading backlog'); recommendations.push('Block 30 min daily for homework review'); }
+  else {
+    improvements.push('Homework grading backlog');
+    recommendations.push('Block 30 min daily for homework review');
+  }
   if (curriculum >= 70) strengths.push('Curriculum on track');
   else recommendations.push('Accelerate session completion to stay on syllabus');
   if (!strengths.length) strengths.push('Active teaching engagement');
@@ -1228,7 +1646,16 @@ export function computeTutorPerformance(teacherId) {
 
   return {
     score,
-    breakdown: { avgAttendance: avgAtt, avgTests: avgTest, curriculum, hwReviewRate, lessonPlans: plans.length, delivered, batches: batches.length, students: students.length },
+    breakdown: {
+      avgAttendance: avgAtt,
+      avgTests: avgTest,
+      curriculum,
+      hwReviewRate,
+      lessonPlans: plans.length,
+      delivered,
+      batches: batches.length,
+      students: students.length,
+    },
     strengths,
     improvements,
     recommendations,
@@ -1237,21 +1664,23 @@ export function computeTutorPerformance(teacherId) {
 }
 
 export function getAllTutorsOverview() {
-  return getTeachers().map((t) => {
-    const perf = computeTutorPerformance(t.id);
-    const batches = getBatches().filter((b) => b.teacherId === t.id);
-    return {
-      id: t.id,
-      name: t.name,
-      subjects: (t.subjects || []).join(', '),
-      batches: batches.length,
-      students: batches.reduce((s, b) => s + getStudents(b.id).length, 0),
-      score: perf?.score ?? 0,
-      upcoming: getUpcomingSessions(batches, 7).length,
-      pendingReview: getHomeworkToReview(t.id).length,
-      lessonPlans: getLessonPlans(t.id).length,
-    };
-  }).sort((a, b) => a.score - b.score);
+  return getTeachers()
+    .map((t) => {
+      const perf = computeTutorPerformance(t.id);
+      const batches = getBatches().filter((b) => b.teacherId === t.id);
+      return {
+        id: t.id,
+        name: t.name,
+        subjects: (t.subjects || []).join(', '),
+        batches: batches.length,
+        students: batches.reduce((s, b) => s + getStudents(b.id).length, 0),
+        score: perf?.score ?? 0,
+        upcoming: getUpcomingSessions(batches, 7).length,
+        pendingReview: getHomeworkToReview(t.id).length,
+        lessonPlans: getLessonPlans(t.id).length,
+      };
+    })
+    .sort((a, b) => a.score - b.score);
 }
 
 export function markLessonPlanDelivered(id) {
@@ -1264,13 +1693,23 @@ export function markLessonPlanDelivered(id) {
 }
 
 export function getHomeworkToReview(teacherId) {
-  const batchIds = getBatches().filter((b) => b.teacherId === teacherId).map((b) => b.id);
+  const batchIds = getBatches()
+    .filter((b) => b.teacherId === teacherId)
+    .map((b) => b.id);
   const items = [];
   for (const a of getAssignments().filter((x) => batchIds.includes(x.batchId))) {
     for (const s of getStudents(a.batchId)) {
       const sub = a.submissions?.[s.id];
       if (sub && (sub.status === 'submitted' || sub.status === 'late') && !sub.grade) {
-        items.push({ assignmentId: a.id, assignmentTitle: a.title, batchId: a.batchId, studentId: s.id, studentName: s.name, status: sub.status, submittedAt: sub.submittedAt });
+        items.push({
+          assignmentId: a.id,
+          assignmentTitle: a.title,
+          batchId: a.batchId,
+          studentId: s.id,
+          studentName: s.name,
+          status: sub.status,
+          submittedAt: sub.submittedAt,
+        });
       }
     }
   }
@@ -1297,7 +1736,14 @@ export function getTutorSchedule(teacherId) {
 }
 
 function defaultParentPreferences() {
-  return { notifyAttendance: true, notifyTests: true, notifyHomework: true, notifyFeedback: true, preferredChannel: 'whatsapp', language: 'English' };
+  return {
+    notifyAttendance: true,
+    notifyTests: true,
+    notifyHomework: true,
+    notifyFeedback: true,
+    preferredChannel: 'whatsapp',
+    language: 'English',
+  };
 }
 
 export function getParentPreferences(studentId) {
@@ -1313,12 +1759,22 @@ export function saveParentPreferences(studentId, prefs) {
 export function getParentMessages(studentId) {
   const student = getStudent(studentId);
   if (!student) return [];
-  const digits = String(student.parentPhone || '').replace(/\D/g, '').slice(-10);
-  return getState().messages.filter((m) => {
-    if (m.meta?.studentId === studentId) return true;
-    if (!digits) return false;
-    return String(m.to || '').replace(/\D/g, '').slice(-10) === digits;
-  }).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const digits = String(student.parentPhone || '')
+    .replace(/\D/g, '')
+    .slice(-10);
+  return getState()
+    .messages.filter((m) => {
+      // The copy of a parent's own message that went to the teacher is staff-only.
+      if (m.type === 'parent_inquiry') return false;
+      if (m.meta?.studentId === studentId) return true;
+      if (!digits) return false;
+      return (
+        String(m.to || '')
+          .replace(/\D/g, '')
+          .slice(-10) === digits
+      );
+    })
+    .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
 }
 
 export function getParentAttendanceHistory(studentId) {
@@ -1359,13 +1815,18 @@ export async function contactTeacherFromParent(studentId, message) {
   const teacher = batch?.teacherId ? getTeacher(batch.teacherId) : null;
   if (!student || !message.trim()) return [];
 
+  const now = new Date().toISOString();
   ensurePlatformData(getState()).parentInquiries.push({
     id: uid('inq'),
     studentId,
     message: message.trim(),
-    date: new Date().toISOString().slice(0, 10),
+    date: now.slice(0, 10),
+    createdAt: now,
     status: 'sent',
     teacherId: teacher?.id,
+    studentName: student.name,
+    parentName: student.parentName || '',
+    replies: [],
   });
   persist();
 
@@ -1373,17 +1834,59 @@ export async function contactTeacherFromParent(studentId, message) {
   const results = [];
   const body = `Parent message from ${student.parentName} (student: ${student.name}):\n\n${message.trim()}`;
   if (teacher?.phone) {
-    results.push(await sendViaChannel('whatsapp', { to: teacher.phone, message: body, type: 'parent_inquiry', meta: { studentId, teacherId: teacher.id } }));
+    results.push(
+      await sendViaChannel('whatsapp', {
+        to: teacher.phone,
+        message: body,
+        type: 'parent_inquiry',
+        meta: { studentId, teacherId: teacher.id },
+      }),
+    );
   }
   if (student.parentPhone) {
-    results.push(await sendViaChannel(getParentPreferences(studentId).preferredChannel || 'whatsapp', {
-      to: student.parentPhone,
-      message: `Your message was sent to ${teacher?.name || 'the teacher'}. We'll respond soon.`,
-      type: 'parent_inquiry_ack',
-      meta: { studentId },
-    }));
+    results.push(
+      await sendViaChannel(getParentPreferences(studentId).preferredChannel || 'whatsapp', {
+        to: student.parentPhone,
+        message: `Your message reached ${getState().settings?.tutorName || 'the centre'}${teacher?.name ? ` (${teacher.name})` : ''}. You'll see their reply in the Messages tab.`,
+        type: 'parent_inquiry_ack',
+        meta: { studentId },
+      }),
+    );
   }
   return results;
+}
+
+/** Every parent message the signed-in staff member can see, unanswered first. */
+export function getAllParentInquiries() {
+  return sortInquiries(ensurePlatformData(getState()).parentInquiries);
+}
+
+/** Staff reply to a parent message: saved on the inquiry (the parent sees it) and sent to the parent. */
+export async function replyToParentInquiry(inquiryId, message, { byName = 'Centre', byRole = 'center_admin' } = {}) {
+  const inquiry = ensurePlatformData(getState()).parentInquiries.find((q) => q.id === inquiryId);
+  const text = String(message || '').trim();
+  if (!inquiry || !text) return { ok: false, results: [] };
+  inquiry.replies = [
+    ...(inquiry.replies || []),
+    { id: uid('rep'), at: new Date().toISOString(), byRole, byName, message: text },
+  ];
+  inquiry.status = 'answered';
+  persist();
+
+  const student = getStudent(inquiry.studentId);
+  const results = [];
+  if (student?.parentPhone) {
+    const { sendViaChannel } = await import('./communication.js');
+    results.push(
+      await sendViaChannel(getParentPreferences(inquiry.studentId).preferredChannel || 'whatsapp', {
+        to: student.parentPhone,
+        message: `Reply from ${byName} (${getState().settings?.tutorName || 'your centre'}) about ${student.name}:\n\n${text}`,
+        type: 'parent_inquiry_reply',
+        meta: { studentId: inquiry.studentId, inquiryId },
+      }),
+    );
+  }
+  return { ok: true, results };
 }
 
 export function saveAIConversation(role, userMessage, assistantReply, action) {

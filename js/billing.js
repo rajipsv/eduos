@@ -15,6 +15,7 @@ import {
   getAttendanceHistory,
 } from './store.js';
 import { sendWhatsApp } from './whatsapp.js';
+import { invoiceDueDate } from './billing-rules.js';
 
 export { getBillingSettings } from './store.js';
 
@@ -86,7 +87,13 @@ export function getAttendedClasses(studentId, batchId) {
 export function getUnbilledClasses(studentId, batchId) {
   const billed = new Set(
     getInvoices()
-      .filter((inv) => inv.studentId === studentId && inv.batchId === batchId && inv.billingType === 'per_class' && inv.status !== 'void')
+      .filter(
+        (inv) =>
+          inv.studentId === studentId &&
+          inv.batchId === batchId &&
+          inv.billingType === 'per_class' &&
+          inv.status !== 'void',
+      )
       .flatMap((inv) => inv.classDates || []),
   );
   return getAttendedClasses(studentId, batchId).filter((d) => !billed.has(d));
@@ -156,12 +163,14 @@ export function generateClassPackInvoices({ studentIds = null } = {}) {
         dueDate: addDays(today, 5),
         status: 'draft',
         invoiceNumber: nextInvoiceNumber(y, m),
-        lineItems: [{
-          label: `Classes — ${batch.name} (${perBill} × ₹${rate.toLocaleString('en-IN')})`,
-          qty: perBill,
-          unitAmount: rate,
-          amount,
-        }],
+        lineItems: [
+          {
+            label: `Classes — ${batch.name} (${perBill} × ₹${rate.toLocaleString('en-IN')})`,
+            qty: perBill,
+            unitAmount: rate,
+            amount,
+          },
+        ],
         remindersSent: [],
         createdAt: new Date().toISOString(),
         sentAt: null,
@@ -179,7 +188,7 @@ export function generateClassPackInvoices({ studentIds = null } = {}) {
 
 export function findInvoiceForPeriod(studentId, batchId, periodStart) {
   return getInvoices().find(
-    (inv) => inv.studentId === studentId && inv.batchId === batchId && inv.periodStart === periodStart
+    (inv) => inv.studentId === studentId && inv.batchId === batchId && inv.periodStart === periodStart,
   );
 }
 
@@ -261,15 +270,18 @@ export function generateMonthlyInvoices(year, month) {
       periodLabel: periodLabel(year, month),
       amount,
       currency: 'INR',
-      dueDate: computeDueDate(year, month, dueDay),
+      // Never overdue on the day it is made: a passed due day becomes a few days from today.
+      dueDate: invoiceDueDate(year, month, dueDay, new Date().toISOString().slice(0, 10)),
       status: 'draft',
       invoiceNumber: nextInvoiceNumber(year, month),
-      lineItems: [{
-        label: `Tuition — ${batch.name} (${periodLabel(year, month)})`,
-        qty: 1,
-        unitAmount: amount,
-        amount,
-      }],
+      lineItems: [
+        {
+          label: `Tuition — ${batch.name} (${periodLabel(year, month)})`,
+          qty: 1,
+          unitAmount: amount,
+          amount,
+        },
+      ],
       remindersSent: [],
       createdAt: new Date().toISOString(),
       sentAt: null,
@@ -363,10 +375,7 @@ export async function sendBulkFeeReminders({ status = 'overdue' } = {}) {
 }
 
 export function canParentReportPayment(invoice) {
-  return invoice
-    && invoice.status !== 'paid'
-    && invoice.status !== 'void'
-    && invoice.status !== 'payment_reported';
+  return invoice && invoice.status !== 'paid' && invoice.status !== 'void' && invoice.status !== 'payment_reported';
 }
 
 export async function reportParentPayment(invoiceId, { paymentMethod = 'upi', paymentRef = '', note = '' } = {}) {
