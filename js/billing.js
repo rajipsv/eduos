@@ -15,7 +15,7 @@ import {
   getAttendanceHistory,
 } from './store.js';
 import { sendWhatsApp } from './whatsapp.js';
-import { invoiceDueDate } from './billing-rules.js';
+import { invoiceDueDate, countsForPeriod } from './billing-rules.js';
 
 export { getBillingSettings } from './store.js';
 
@@ -188,7 +188,8 @@ export function generateClassPackInvoices({ studentIds = null } = {}) {
 
 export function findInvoiceForPeriod(studentId, batchId, periodStart) {
   return getInvoices().find(
-    (inv) => inv.studentId === studentId && inv.batchId === batchId && inv.periodStart === periodStart,
+    (inv) =>
+      inv.studentId === studentId && inv.batchId === batchId && inv.periodStart === periodStart && countsForPeriod(inv),
   );
 }
 

@@ -1193,7 +1193,7 @@ function invoiceRows(invoices, periodStart) {
       <td class="invoice-actions">
         ${inv.status !== 'paid' && inv.status !== 'void' && inv.status !== 'payment_reported' ? `<button class="btn btn-sm btn-primary" data-action="send-invoice-reminder" data-id="${esc(inv.id)}">Send</button>` : ''}
         ${inv.status !== 'paid' && inv.status !== 'void' ? `<button class="btn btn-sm ${inv.status === 'payment_reported' ? 'btn-primary' : 'btn-secondary'}" data-action="mark-invoice-paid" data-id="${esc(inv.id)}">${inv.status === 'payment_reported' ? 'Confirm payment' : 'Mark paid'}</button>` : ''}
-        ${inv.status === 'draft' ? `<button class="btn btn-sm btn-ghost" data-action="void-invoice" data-id="${esc(inv.id)}">Void</button>` : ''}
+        ${inv.status !== 'paid' && inv.status !== 'void' ? `<button class="btn btn-sm btn-ghost" data-action="void-invoice" data-id="${esc(inv.id)}">Void</button>` : ''}
       </td>
     </tr>`,
     )
@@ -3245,7 +3245,7 @@ function bindFeesEvents({ showModal, closeModal, toast, refresh }) {
 
   document.querySelectorAll('[data-action="void-invoice"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (!confirm('Void this draft invoice?')) return;
+      if (!confirm('Void this invoice? You can then generate a new one for the same month.')) return;
       const result = voidInvoice(btn.dataset.id);
       if (result.ok) {
         toast('Invoice voided', 'success');

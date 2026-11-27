@@ -11,7 +11,7 @@ import {
   sortInquiries,
   isInquiryOpen,
 } from '../js/comm-rules.js';
-import { invoiceDueDate } from '../js/billing-rules.js';
+import { invoiceDueDate, countsForPeriod } from '../js/billing-rules.js';
 import { mergeInquiryReplies, writeMode } from '../js/sync-rules.js';
 
 test('a number typed with its own country code keeps it (was: +1 512 351 2049 -> 9115123512049)', () => {
@@ -96,4 +96,12 @@ test('teachers may reply to parent messages, but never change them', () => {
   assert.equal(next.replies[0].byRole, 'teacher', 'a teacher cannot pose as the admin');
   assert.equal(mergeInquiryReplies(next, { ...next, replies: [] }), next, 'replies cannot be removed');
   assert.equal(mergeInquiryReplies(stored, { replies: [{ message: '   ' }] }), stored, 'blank replies are ignored');
+});
+
+test('a voided invoice does not stop a new one for the same month', () => {
+  assert.equal(countsForPeriod({ status: 'void' }), false);
+  for (const status of ['draft', 'sent', 'overdue', 'payment_reported', 'paid']) {
+    assert.equal(countsForPeriod({ status }), true, status);
+  }
+  assert.equal(countsForPeriod(undefined), false);
 });

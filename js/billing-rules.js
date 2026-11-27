@@ -2,6 +2,11 @@
 
 export const LATE_INVOICE_GRACE_DAYS = 5;
 
+/** A voided invoice no longer counts, so the centre can void a wrong invoice and make a new one. */
+export function countsForPeriod(invoice) {
+  return Boolean(invoice) && invoice.status !== 'void';
+}
+
 function lastDay(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
