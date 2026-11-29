@@ -559,13 +559,18 @@ function tutorLessonsView(teacherId) {
   const plans = getLessonPlans(teacherId);
   return `
     <div class="panel"><div class="panel-header"><h3>Lesson Plans</h3></div><div class="panel-body">
+      <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px">A plan is marked delivered automatically when attendance is saved for its batch on its date. Use “Mark delivered” only if attendance wasn’t taken.</p>
       ${
         plans
           .map(
             (lp) => `
         <div class="batch-card" style="margin-bottom:10px">
           <h4>${esc(lp.topic)} · ${esc(lp.date)}</h4>
-          <div class="meta">${esc(getBatch(lp.batchId)?.name || '')} · <span class="badge ${lp.status === 'delivered' ? 'badge-green' : lp.status === 'ready' ? 'badge-orange' : 'badge-gray'}">${esc(lp.status)}</span></div>
+          <div class="meta">${esc(getBatch(lp.batchId)?.name || '')} · <span class="badge ${lp.status === 'delivered' ? 'badge-green' : lp.status === 'ready' ? 'badge-orange' : 'badge-gray'}">${esc(lp.status)}</span>${
+            lp.status === 'delivered' && lp.deliveredAt
+              ? ` <span style="color:var(--text-muted)">· ${lp.deliveredBy === 'attendance' ? 'marked from attendance' : 'delivered'} ${esc(lp.deliveredAt)}</span>`
+              : ''
+          }</div>
           <p style="font-size:0.82rem;margin:8px 0"><strong>Objectives:</strong> ${esc(lp.objectives || '—')}</p>
           ${lp.activities ? `<p style="font-size:0.82rem;margin:4px 0"><strong>Activities:</strong> ${lp.activities.slice(0, 120)}${lp.activities.length > 120 ? '…' : ''}</p>` : ''}
           ${lp.homework ? `<p style="font-size:0.82rem;margin:4px 0"><strong>Homework:</strong> ${esc(lp.homework)}</p>` : ''}
@@ -701,7 +706,6 @@ function tutorDevelopmentView(teacherId) {
     <div class="toolbar" style="margin-top:12px"><button class="btn btn-primary" data-action="add-pd">+ Log PD Activity</button></div>
     <div class="panel"><div class="panel-header"><h3>Professional Development</h3></div><div class="panel-body">
       ${pd.map((p) => `<div class="session-row"><div class="session-info"><h4>${esc(p.title)}</h4><p>${esc(p.type)} · ${esc(p.hours)}h · ${esc(p.date)} · ${esc(p.status)}</p></div></div>`).join('') || '<p class="empty-state">No PD logged yet</p>'}
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-top:14px">Ops extensions: Fee Reminder Pack, Zoom Class Connector, Academy Growth Consulting</p>
     </div></div>`;
 }
 

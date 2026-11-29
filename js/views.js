@@ -2849,7 +2849,10 @@ function bindAttendanceEvents({ toast, refresh }) {
       const active = item.querySelector('.att-toggle button[class*="active-"]');
       records[item.dataset.student] = active?.dataset.status || 'present';
     });
-    saveAttendance(batchId, date, records);
+    const deliveredPlans = saveAttendance(batchId, date, records);
+    if (deliveredPlans.length) {
+      toast(`Lesson plan marked delivered: ${deliveredPlans.map((p) => p.topic).join(', ')}`, 'success');
+    }
 
     if (document.getElementById('notifyParents')?.checked) {
       const batch = getBatch(batchId);

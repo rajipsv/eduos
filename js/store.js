@@ -9,6 +9,7 @@ import {
 import { ensurePlatformData, seedPlatformDemo, findBatchAvailabilitySlot, getTutorAvailability } from './platform.js';
 import { apiFetch, getAccessToken, isServerAuthEnabled, setServerAuthEnabled } from './api-client.js';
 import { demoTutorProfile } from './tutor-profile.js';
+import { plansDeliveredByAttendance } from './lesson-rules.js';
 import {
   COLLECTION_NAMES,
   COLLECTIONS,
@@ -2126,6 +2127,10 @@ export function getAttendanceHistory(batchId) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/**
+ * Saves attendance and marks that class's lesson plans (same batch and date) as delivered
+ * when the class was held. Returns the lesson plans it marked.
+ */
 export function saveAttendance(batchId, date, records) {
   const existing = getAttendance(batchId, date);
   if (existing) {
@@ -2133,7 +2138,14 @@ export function saveAttendance(batchId, date, records) {
   } else {
     state.attendance.push(withTenant({ id: uid('att'), batchId, date, records }));
   }
+  const delivered = plansDeliveredByAttendance(state.lessonPlans, batchId, date, records);
+  for (const lp of delivered) {
+    lp.status = 'delivered';
+    lp.deliveredAt = date;
+    lp.deliveredBy = 'attendance';
+  }
   persist();
+  return delivered;
 }
 
 export function getStudentAttendanceStats(studentId) {
