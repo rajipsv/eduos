@@ -1,4 +1,5 @@
 import { esc, safeUrl } from './html.js';
+import { joinButtonHtml, sessionJoinLink, cleanMeetingLink, applyBatchMeetingLink } from './meeting-rules.js';
 import { openStudentImport } from './student-import-view.js';
 import { downloadCenterExport } from './data-export.js';
 import { marksToNotify } from './comm-rules.js';
@@ -245,7 +246,7 @@ function renderDashboard() {
               <p>${esc(s.batchName)} · ${esc(s.date)} · ${formatTime(s.startTime)}–${formatTime(s.endTime)}</p>
             </div>
             <div class="session-actions">
-              <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Meeting</a>
+              ${joinButtonHtml(s, 'Join Meeting')}
             </div>
           </div>`,
                 )
@@ -899,8 +900,8 @@ function scheduleListHtml(sessions, { showManage = false } = {}) {
         ${st.cancelReason ? `<p style="font-size:0.82rem;color:var(--text-muted)">Cancel note: ${esc(st.cancelReason)}</p>` : ''}
       </div>
       <div class="session-actions">
-        ${st.status === 'scheduled' ? `<a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Meeting</a>` : ''}
-        <button class="btn btn-sm btn-secondary" data-action="copy-link" data-link="${esc(s.meetingLink || '')}">Copy Link</button>
+        ${st.status === 'scheduled' ? joinButtonHtml(s, 'Join Meeting') : ''}
+        ${sessionJoinLink(s) ? `<button class="btn btn-sm btn-secondary" data-action="copy-link" data-link="${esc(sessionJoinLink(s))}">Copy Link</button>` : ''}
         <button class="btn btn-sm btn-ghost" data-action="open-session" data-batch="${esc(s.batchId)}" data-session="${esc(s.id)}">Details</button>
         ${showManage ? sessionManageButtons(s) : ''}
       </div>
@@ -2054,6 +2055,14 @@ function findMatchingAvailabilitySlot(batch, slots) {
   return findBatchAvailabilitySlot(batch, slots);
 }
 
+// A link typed for one class overrides the batch link; clearing it goes back to the batch link.
+function perClassLink(s, linkInput) {
+  if (!linkInput) return {};
+  const typed = cleanMeetingLink(linkInput.value);
+  if (typed === null || typed === sessionJoinLink(s)) return {};
+  return typed ? { meetingLink: typed, meetingLinkSet: true, meetingLinkCustom: true } : { meetingLinkCustom: false };
+}
+
 function batchScheduleMetaFieldsHtml(batch) {
   return `
     <div class="form-grid" style="margin-top:14px">
@@ -2064,6 +2073,10 @@ function batchScheduleMetaFieldsHtml(batch) {
           <option value="zoom" ${batch?.meetingPlatform === 'zoom' ? 'selected' : ''}>Zoom</option>
           <option value="teams" ${batch?.meetingPlatform === 'teams' ? 'selected' : ''}>Microsoft Teams</option>
         </select>
+      </div>
+      <div class="form-group full"><label>Class meeting link</label>
+        <input id="fMeetingLink" type="url" inputmode="url" placeholder="Paste your Zoom or Google Meet link, e.g. https://zoom.us/j/…" value="${esc(batch?.meetingLink || '')}">
+        <small style="color:var(--text-muted)">Used for every class in this batch. Students and parents see a Join button only after you add it.</small>
       </div>
     </div>`;
 }
@@ -2234,6 +2247,7 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
           endTime,
           startDate: document.getElementById('fStartDate').value,
           meetingPlatform: document.getElementById('fPlatform').value,
+          meetingLink: cleanMeetingLink(document.getElementById('fMeetingLink')?.value) || '',
           batchName: name,
           existingSessions: draftSessions,
         });
@@ -2260,6 +2274,8 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
         if (!name) return toast('Name is required', 'error');
 
         const teacherId = document.getElementById('fTeacher').value || null;
+        const meetingLink = cleanMeetingLink(document.getElementById('fMeetingLink')?.value);
+        if (meetingLink === null) return toast('Meeting link should start with https://', 'error');
         const { scheduleDays, startTime, endTime, availabilitySlotId } = readBatchScheduleFields(getDaysFallback);
         const topics = document
           .getElementById('fTopics')
@@ -2287,6 +2303,7 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
             endTime,
             startDate: document.getElementById('fStartDate').value,
             meetingPlatform: document.getElementById('fPlatform').value,
+            meetingLink: cleanMeetingLink(document.getElementById('fMeetingLink')?.value) || '',
             batchName: name,
           });
         }
@@ -2301,6 +2318,7 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
           availabilitySlotId,
           startDate: document.getElementById('fStartDate').value,
           meetingPlatform: document.getElementById('fPlatform').value,
+          meetingLink,
           schedule: formatScheduleLabel(scheduleDays, startTime, endTime),
           subjects: document
             .getElementById('fSubjects')
@@ -2308,7 +2326,7 @@ function showBatchForm(batch, { showModal, closeModal, toast, refresh }) {
             .map((s) => s.trim())
             .filter(Boolean),
           topics,
-          sessions: draftSessions,
+          sessions: applyBatchMeetingLink(draftSessions, meetingLink),
           capacity: Number(document.getElementById('fCapacity').value) || 20,
           monthlyFee: Number(document.getElementById('fMonthlyFee').value) || 0,
           feeDueDay: Number(document.getElementById('fFeeDueDay').value) || 5,
@@ -2343,7 +2361,7 @@ function showScheduleModal(batch, { showModal, closeModal, toast, refresh }) {
           const completed = doneInput?.checked || false;
           return normalizeSession({
             ...s,
-            meetingLink: linkInput?.value || s.meetingLink,
+            ...perClassLink(s, linkInput),
             completed,
             status: completed ? 'completed' : s.status === 'cancelled' ? 'cancelled' : 'scheduled',
           });
@@ -2372,11 +2390,11 @@ function showSessionDetailModal(batchId, sessionId, ctx) {
         <p><strong>Status:</strong> ${sessionStatusBadge(session) || 'Scheduled'}</p>
         ${session.rescheduledFrom ? `<p><strong>Previous slot:</strong> ${esc(session.rescheduledFrom.date)} · ${formatTime(session.rescheduledFrom.startTime)}</p>` : ''}
         ${session.cancelReason ? `<p><strong>Cancel note:</strong> ${esc(session.cancelReason)}</p>` : ''}
-        ${st.status === 'scheduled' ? `<p><strong>Meeting:</strong> <a href="${safeUrl(session.meetingLink)}" target="_blank" rel="noopener">${esc(session.meetingLink)}</a></p>` : ''}
+        ${st.status === 'scheduled' ? (sessionJoinLink(session) ? `<p><strong>Meeting:</strong> <a href="${safeUrl(sessionJoinLink(session))}" target="_blank" rel="noopener">${esc(sessionJoinLink(session))}</a></p>` : '<p><strong>Meeting:</strong> no link yet. Add the class meeting link in the batch.</p>') : ''}
       </div>`,
     footer: `
       <button type="button" class="btn btn-secondary" data-modal-cancel>Close</button>
-      ${st.status === 'scheduled' ? `<a href="${safeUrl(session.meetingLink)}" target="_blank" class="btn btn-primary">Join Meeting</a>` : ''}
+      ${st.status === 'scheduled' && sessionJoinLink(session) ? joinButtonHtml(session, 'Join Meeting', 'btn btn-primary') : ''}
       ${st.status === 'scheduled' ? `<button type="button" class="btn btn-secondary" id="modalRescheduleSession">Reschedule</button>` : ''}
       ${st.status === 'scheduled' ? `<button type="button" class="btn btn-secondary" id="modalCancelSession">Cancel class</button>` : ''}
       ${st.status === 'cancelled' ? `<button type="button" class="btn btn-primary" id="modalRestoreSession">Restore</button>` : ''}`,

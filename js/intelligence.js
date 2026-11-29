@@ -311,11 +311,11 @@ export const PLATFORM_LAYERS = [
   { id: 2, name: 'Academy OS', desc: 'Batches, schedule, tutors, students, attendance, exams', phase: 1, status: 'live', pct: 100 },
   { id: 3, name: 'Communication Platform', desc: 'WhatsApp, email, SMS, push — event-driven automations', phase: 1, status: 'live', pct: 100 },
   { id: 4, name: 'Student Success Engine', desc: 'Learning journey, skills, interventions, parent summaries', phase: 3, status: 'live', pct: 100 },
-  { id: 5, name: 'Tutor Success Platform', desc: 'Performance, lesson plans, homework review, PD', phase: 1, status: 'live', pct: 100 },
+  { id: 5, name: 'Tutor Success Platform', desc: 'Performance, lesson plans, homework review, schedule', phase: 1, status: 'live', pct: 100 },
   { id: 6, name: 'Parent Experience', desc: 'Progress, homework, attendance, messages, preferences', phase: 3, status: 'live', pct: 100 },
   { id: 7, name: 'AI Layer', desc: 'Role-based assistants, actions, insights, conversation history', phase: 3, status: 'live', pct: 100 },
   { id: 8, name: 'Business Intelligence', desc: 'KPIs, trends, predictions, lead analytics, decisions', phase: 3, status: 'live', pct: 100 },
-  { id: 9, name: 'Extensions & Partners', desc: 'Connect teaching tools, ops message templates, and partner services', phase: 4, status: 'live', pct: 100 },
+  { id: 9, name: 'Extensions', desc: 'WhatsApp and ready-made parent message templates', phase: 4, status: 'live', pct: 100 },
 ];
 
 export const CRM_STAGES = [

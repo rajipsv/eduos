@@ -1,4 +1,5 @@
 import { esc, safeUrl } from './html.js';
+import { sessionJoinLink } from './meeting-rules.js';
 const DAY_LABELS = { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
 const DAY_INDEX = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 
@@ -72,6 +73,7 @@ export function generateSchedule({
   endTime,
   startDate,
   meetingPlatform = 'google-meet',
+  meetingLink = '',
   batchName = 'batch',
   existingSessions = [],
 }) {
@@ -94,7 +96,10 @@ export function generateSchedule({
         topic: cleanTopics[topicIndex],
         startTime,
         endTime,
-        meetingLink: existing?.meetingLink || generateMeetingLink(meetingPlatform, batchName, topicIndex),
+        // Never make up a link: use the class's own link, else the batch link (may be empty).
+        meetingLink: existing?.meetingLinkCustom ? existing.meetingLink : meetingLink,
+        meetingLinkSet: existing?.meetingLinkCustom ? true : Boolean(meetingLink),
+        meetingLinkCustom: Boolean(existing?.meetingLinkCustom),
         status: existing?.status || (existing?.completed ? 'completed' : existing?.cancelled ? 'cancelled' : 'scheduled'),
         completed: existing?.completed || false,
         cancelReason: existing?.cancelReason || '',
@@ -195,7 +200,7 @@ export function sessionsPreviewHtml(sessions, editable = false) {
               <td>${esc(s.date)}</td>
               <td>${esc(s.topic)}${sessionNotesHtml(s)}</td>
               <td>${formatTime(s.startTime)}–${formatTime(s.endTime)}</td>
-              <td>${editable ? `<input class="meeting-link-input" data-session-link="${esc(s.id)}" value="${esc(s.meetingLink)}">` : `<a href="${safeUrl(s.meetingLink)}" target="_blank" class="link-btn">Join Class</a>`}</td>
+              <td>${editable ? `<input class="meeting-link-input" data-session-link="${esc(s.id)}" value="${esc(sessionJoinLink(s))}" placeholder="Batch link (or paste one for this class)">` : sessionJoinLink(s) ? `<a href="${safeUrl(sessionJoinLink(s))}" target="_blank" rel="noopener" class="link-btn">Join Class</a>` : '<span style="color:var(--text-muted)">No link yet</span>'}</td>
               ${editable ? `<td><input type="checkbox" data-session-done="${esc(s.id)}" ${s.completed ? 'checked' : ''}></td>` : ''}
             </tr>`
           )

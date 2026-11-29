@@ -10,6 +10,7 @@ import { ensurePlatformData, seedPlatformDemo, findBatchAvailabilitySlot, getTut
 import { apiFetch, getAccessToken, isServerAuthEnabled, setServerAuthEnabled } from './api-client.js';
 import { demoTutorProfile } from './tutor-profile.js';
 import { plansDeliveredByAttendance } from './lesson-rules.js';
+import { sessionJoinLink } from './meeting-rules.js';
 import {
   COLLECTION_NAMES,
   COLLECTIONS,
@@ -1855,7 +1856,7 @@ Class rescheduled for ${student.name}:
 
 📚 ${session.topic} (${batch.name})
 ${old ? `Was: ${old.date} · ${formatTime(old.startTime)}\n` : ''}Now: ${session.date} · ${formatTime(session.startTime)}–${formatTime(session.endTime)}
-${session.rescheduleReason ? `Note: ${session.rescheduleReason}\n` : ''}Join: ${session.meetingLink}
+${session.rescheduleReason ? `Note: ${session.rescheduleReason}\n` : ''}${sessionJoinLink(session) ? `Join: ${sessionJoinLink(session)}` : ''}
 
 — ${academy}`;
     }

@@ -2,6 +2,7 @@ import { addMessage, getState, persist } from './store.js';
 import { getCommTemplates, getCommAutomations } from './platform.js';
 import { sendWhatsApp } from './whatsapp.js';
 import { formatTime } from './scheduler.js';
+import { sessionJoinLink } from './meeting-rules.js';
 
 export const COMM_EVENTS = {
   attendance_absent: 'Student absent',
@@ -188,7 +189,7 @@ export async function runClassReminders() {
         parentEmail: student.parentEmail,
         topic: session.topic,
         time: formatTime(session.startTime),
-        link: session.meetingLink,
+        link: sessionJoinLink(session) || 'your tutor will share the link',
         date: session.date,
       };
       results.push(...(await dispatchCommunicationEvent('class_upcoming', payload)));

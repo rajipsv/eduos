@@ -1,4 +1,5 @@
 import { esc, safeUrl } from './html.js';
+import { joinButtonHtml, sessionJoinLink, cleanMeetingLink, applyBatchMeetingLink } from './meeting-rules.js';
 import {
   getStudents,
   getStudent,
@@ -127,10 +128,10 @@ function studentSuccessManageToolbar(students, selectedId, selectId = 'ssStudent
 
 export const layerPageMeta = {
   studentSuccess: { title: 'Student Success', subtitle: 'Learning journey, skills, interventions' },
-  tutorHub: { title: 'Tutor Success', subtitle: 'Performance, lesson plans, homework review, PD' },
+  tutorHub: { title: 'Tutor Success', subtitle: 'Performance, lesson plans, homework review, schedule' },
   parentPortal: { title: 'Parent Portal', subtitle: 'Progress, homework, attendance, fees, messages' },
   commHub: { title: 'Communication Hub', subtitle: 'Email, SMS, WhatsApp, push automations' },
-  marketplace: { title: 'Extensions & Partners', subtitle: 'Connect tools, ops templates, and partner services' },
+  marketplace: { title: 'Extensions', subtitle: 'WhatsApp and ready-made parent message templates' },
 };
 
 export function renderLayerView(view) {
@@ -426,8 +427,8 @@ function renderTutorHub() {
   return `
     <div class="vision-banner"><h3>${selfOnly ? 'My Teaching Workspace' : 'Tutor Success Platform'}</h3><p>${
       selfOnly
-        ? 'Your performance, lesson plans, homework to review, schedule, and professional development.'
-        : 'Performance insights, lesson planning, homework review, schedule, and professional development — all in one tutor workspace.'
+        ? 'Your performance, lesson plans, homework to review and schedule.'
+        : 'Performance insights, lesson planning, homework review and schedule — all in one tutor workspace.'
     }</p></div>
     <div class="toolbar">
       ${
@@ -445,7 +446,7 @@ function renderTutorHub() {
       <button class="report-tab" data-tutor-tab="lessons">Lesson Plans</button>
       <button class="report-tab" data-tutor-tab="homework">Homework</button>
       <button class="report-tab" data-tutor-tab="schedule">Schedule</button>
-      <button class="report-tab" data-tutor-tab="development">Development</button>
+      ${SHOW_TUTOR_DEVELOPMENT ? '<button class="report-tab" data-tutor-tab="development">Development</button>' : ''}
       <button class="report-tab" data-tutor-tab="profile">Public profile</button>
     </div>
     <div id="tutorContent">${tutorOverview(sel)}</div>`;
@@ -634,7 +635,7 @@ function tutorScheduleView(teacherId) {
                 .map(
                   (s) => `
           <div class="session-row"><div class="session-info"><h4>${esc(s.topic)}</h4><p>${esc(s.batchName)} · ${esc(s.date)} · ${formatTime(s.startTime)}</p></div>
-          <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join</a></div>`,
+          ${joinButtonHtml(s, 'Join')}</div>`,
                 )
                 .join('')
             : '<p class="empty-state">No upcoming classes scheduled</p>'
@@ -694,6 +695,9 @@ function reviewListHtml(reviews, { canHide = false, showTeacher = false } = {}) 
 }
 
 export { reviewListHtml };
+
+// The Development (PD log) tab is hidden for now; its code is kept. Set to true to show it again.
+const SHOW_TUTOR_DEVELOPMENT = false;
 
 function tutorDevelopmentView(teacherId) {
   const pd = getTutorPd(teacherId);
@@ -820,7 +824,7 @@ function parentHomeView(studentId) {
         ${
           upcoming[0]
             ? `<div class="session-row"><div class="session-info"><h4>${esc(upcoming[0].topic)}</h4><p>${esc(batch?.name)} · ${esc(upcoming[0].date)} · ${formatTime(upcoming[0].startTime)}</p></div>
-        <a href="${safeUrl(upcoming[0].meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join Class</a></div>`
+        ${joinButtonHtml(upcoming[0], 'Join Class')}</div>`
             : '<p>No class scheduled soon</p>'
         }
       </div></div>
@@ -1222,40 +1226,46 @@ function sendHtml() {
   <div style="margin-top:12px;display:flex;gap:10px"><button class="btn btn-primary" data-action="send-wa">Send</button><button class="btn btn-secondary" data-action="open-wa-web">WhatsApp Web</button></div></div></div>`;
 }
 
+// Extensions shown to centres: only ones that really work today. The rest (Zoom, Google
+// Calendar, Twilio, partner services, developer connections) stay in the code, hidden.
+const VISIBLE_EXTENSIONS = ['mp_wa', 'mp_tpl_fee', 'mp_tpl_onboard', 'mp_tpl_report'];
+const SHOW_EXTENSION_CONNECTIONS = false;
+const visibleExtensions = (items) => items.filter((i) => VISIBLE_EXTENSIONS.includes(i.id));
+
 function renderMarketplace() {
-  const stats = getMarketplaceStats();
+  const shown = visibleExtensions(getMarketplace());
+  const stats = {
+    integrations: shown.filter((i) => i.type === 'integration').length,
+    templates: shown.filter((i) => i.type === 'template').length,
+    installed: shown.filter((i) => i.installed).length,
+  };
   return `
-    <div class="vision-banner"><h3>Extensions &amp; Partners</h3><p>Connect the tools you already use for teaching. Tutorsala handles operations — scheduling, communication, and parent updates — not course content.</p></div>
+    <div class="vision-banner"><h3>Extensions</h3><p>Connect WhatsApp and add ready-made message templates for fees, new admissions and monthly progress. Tutorsala handles operations — scheduling, communication and parent updates — not course content.</p></div>
     <div class="stats-grid">
       <div class="stat-card"><div class="label">Integrations</div><div class="value">${esc(stats.integrations)}</div></div>
       <div class="stat-card"><div class="label">Ops templates</div><div class="value">${esc(stats.templates)}</div></div>
-      <div class="stat-card"><div class="label">Partner services</div><div class="value">${esc(stats.partners)}</div></div>
       <div class="stat-card"><div class="label">Active</div><div class="value">${esc(stats.installed)}</div></div>
     </div>
     <div class="report-tabs" style="margin-top:16px">
       <button class="report-tab active" data-mp-tab="browse">Browse</button>
       <button class="report-tab" data-mp-tab="installed">Connected</button>
-      <button class="report-tab" data-mp-tab="connections">Connections</button>
+      ${SHOW_EXTENSION_CONNECTIONS ? '<button class="report-tab" data-mp-tab="connections">Connections</button>' : ''}
     </div>
     <div id="mpContent">${mpBrowseHtml()}</div>`;
 }
 
 function mpBrowseHtml() {
-  const items = marketplaceBrowseOrder(getMarketplace());
+  const items = marketplaceBrowseOrder(visibleExtensions(getMarketplace()));
   return `
-    <div class="mp-partner-banner" style="margin-top:12px">
-      <h4>Need tutor payroll or GST?</h4>
-      <p>Partner services below handle salaries, tax filing, and fee reconciliation. Tutorsala tracks student fees — payroll stays with your bookkeeper or partner.</p>
-    </div>
     <div class="toolbar" style="margin-top:12px">
-      <input id="mpSearch" placeholder="Search extensions… (try payroll, GST)" style="flex:1;max-width:280px">
-      <select id="mpFilter"><option value="">All types</option><option value="partner">Partner services</option><option value="integration">Integrations</option><option value="template">Ops templates</option></select>
+      <input id="mpSearch" placeholder="Search extensions…" style="flex:1;max-width:280px">
+      <select id="mpFilter"><option value="">All types</option><option value="integration">Integrations</option><option value="template">Ops templates</option></select>
     </div>
     <div class="card-grid" id="mpGrid">${marketplaceCards(items)}</div>`;
 }
 
 function mpInstalledHtml() {
-  const items = getInstalledMarketplaceItems();
+  const items = visibleExtensions(getInstalledMarketplaceItems());
   return `
     <div class="panel" style="margin-top:12px"><div class="panel-header"><h3>Connected in your academy (${esc(items.length)})</h3></div>
     <div class="panel-body">${items.length ? `<div class="card-grid">${marketplaceCards(items, true)}</div>` : '<p class="empty-state">Nothing connected yet — browse integrations and ops templates to extend your workflow.</p>'}</div></div>`;
@@ -1293,7 +1303,7 @@ function marketplaceCards(items, showUninstall = false) {
       .map(
         (i) => `
     <div class="batch-card">
-      <div class="meta">${getMarketplaceTypeLabel(i.type)} · ★ ${esc(i.rating)} · ${esc(i.installs)} academies</div>
+      <div class="meta">${getMarketplaceTypeLabel(i.type)}</div>
       <h4>${esc(i.title)}</h4>
       <p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(i.description)}</p>
       <div class="meta">by ${esc(i.author)} · ${esc(i.price)}${i.contact ? ` · ${i.contact}` : ''}</div>
@@ -1301,7 +1311,6 @@ function marketplaceCards(items, showUninstall = false) {
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         ${i.installed && showUninstall ? `<button class="btn btn-sm btn-secondary" data-action="uninstall-mp" data-id="${esc(i.id)}">Disconnect</button>` : !i.installed ? `<button class="btn btn-sm btn-primary" data-action="install-mp" data-id="${esc(i.id)}">${getMarketplaceActionLabel(i)}</button>` : `<span class="badge badge-green">${getMarketplaceActionLabel(i, true)}</span>`}
         <button class="btn btn-sm btn-secondary" data-action="view-mp" data-id="${esc(i.id)}">Details</button>
-        ${i.type !== 'partner' ? `<button class="btn btn-sm btn-secondary" data-action="rate-mp" data-id="${esc(i.id)}">Rate</button>` : ''}
       </div>
     </div>`,
       )
@@ -2217,7 +2226,7 @@ function bindMarketplaceEvents({ showModal, closeModal, toast, refresh, navigate
         wide: true,
         body: `<div style="font-size:0.88rem;line-height:1.6">
           <p><strong>Type:</strong> ${getMarketplaceTypeLabel(item.type)} · <strong>Price:</strong> ${esc(item.price)}</p>
-          <p><strong>Provider:</strong> ${esc(item.author)} · <strong>Rating:</strong> ★ ${esc(item.rating)} · <strong>Used by:</strong> ${esc(item.installs)} academies</p>
+          <p><strong>Provider:</strong> ${esc(item.author)}</p>
           <p style="margin-top:12px">${esc(item.description)}</p>
           ${item.contact ? `<p style="margin-top:10px"><strong>Contact:</strong> ${esc(item.contact)}</p>` : ''}
           <p style="margin-top:12px;font-size:0.82rem;color:var(--text-muted)">${hint}</p>

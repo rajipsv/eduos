@@ -1,4 +1,5 @@
 import { esc, safeUrl } from './html.js';
+import { joinButtonHtml, sessionJoinLink, cleanMeetingLink, applyBatchMeetingLink } from './meeting-rules.js';
 import { apiFetch } from './api-client.js';
 import { getCenters, getTeachers, getStudents, getBatches, getLeads, updateCenterSubscription, platformCenterAccount } from './store.js';
 import { closureInfo, confirmsName, RETENTION_DAYS } from './center-closure.js';
@@ -604,7 +605,7 @@ export function renderTeacherHome() {
             <p>${esc(s.batchName)} · ${esc(s.date)} · ${formatTime(s.startTime)}–${formatTime(s.endTime)}${sessionNotesHtml(s)}</p>
           </div>
           <div class="session-actions">
-            <a href="${safeUrl(s.meetingLink)}" target="_blank" class="btn btn-sm btn-primary">Join</a>
+            ${joinButtonHtml(s, 'Join')}
             <button type="button" class="btn btn-sm btn-secondary" data-action="complete-session" data-batch="${esc(s.batchId)}" data-session="${esc(s.id)}">Mark done</button>
             <button type="button" class="btn btn-sm btn-secondary" data-action="open-session" data-batch="${esc(s.batchId)}" data-session="${esc(s.id)}">Cancel / reschedule</button>
           </div>

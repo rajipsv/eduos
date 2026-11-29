@@ -62,7 +62,7 @@ export const PORTAL_CONFIG = {
       { id: 'parent-portal', accent: 'parent-portal', section: 'Parent view (preview)', items: [{ view: 'parentPortal', label: 'Parent view (preview)' }] },
       { id: 'ai', accent: 'ai', section: 'AI Assistant', items: [{ view: 'ai', label: 'AI Assistant' }] },
       { id: 'intelligence', accent: 'intelligence', section: 'Business Intelligence', items: [{ view: 'intelligence', label: 'Business Intelligence' }] },
-      { id: 'extensions', accent: 'extensions', section: 'Extensions', items: [{ view: 'marketplace', label: 'Extensions & Partners' }] },
+      { id: 'extensions', accent: 'extensions', section: 'Extensions', items: [{ view: 'marketplace', label: 'Extensions' }] },
       { id: 'system', accent: 'system', section: 'System', items: [
         { view: 'reports', label: 'Reports' },
         { view: 'settings', label: 'Settings' },
