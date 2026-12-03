@@ -1,11 +1,11 @@
 /* Privacy, Terms and Contact pages: plain, fast, no web fonts. */
 :root {
-  --green: #2d6a4f;
-  --green-dark: #1b4332;
-  --text: #1f2a24;
-  --muted: #5b6b62;
-  --line: #dfe7e2;
-  --bg: #f7faf8;
+  --green: #0b7275;
+  --green-dark: #095e60;
+  --text: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --bg: #f8fafc;
   --todo: #fff3c4;
 }
 * { box-sizing: border-box; }

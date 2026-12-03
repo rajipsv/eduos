@@ -1765,7 +1765,7 @@ function initPerfChart() {
         {
           label: 'Avg Test Score (%)',
           data,
-          backgroundColor: 'rgba(45, 106, 79, 0.7)',
+          backgroundColor: 'rgba(11, 114, 117, 0.7)',
           borderRadius: 8,
         },
       ],
@@ -1794,8 +1794,8 @@ function initBICharts() {
           {
             label: 'Attendance %',
             data: trends.map((t) => t.attendance ?? 0),
-            borderColor: '#2d6a4f',
-            backgroundColor: 'rgba(45,106,79,0.15)',
+            borderColor: '#0b7275',
+            backgroundColor: 'rgba(11, 114, 117,0.15)',
             fill: true,
             tension: 0.3,
           },
@@ -1815,7 +1815,7 @@ function initBICharts() {
           {
             label: 'Sessions marked',
             data: trends.map((t) => t.sessions),
-            backgroundColor: 'rgba(64, 145, 108, 0.7)',
+            backgroundColor: 'rgba(15, 139, 141, 0.7)',
             borderRadius: 8,
           },
         ],
@@ -1838,7 +1838,7 @@ function initAttChart() {
       datasets: [
         {
           data: students.map((s) => getStudentAttendanceStats(s.id).rate || 0),
-          backgroundColor: ['#2d6a4f', '#40916c', '#52b788', '#bc6c25', '#e09f3e'],
+          backgroundColor: ['#0b7275', '#0f8b8d', '#2fa8a6', '#c2410c', '#e09f3e'],
         },
       ],
     },

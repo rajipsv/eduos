@@ -29,7 +29,7 @@ function scrollToForm(event) {
 function buildWhatsAppUrl(data, utm = {}, leadId = null) {
   const digits = String(TUTORSALA_SALES_WHATSAPP).replace(/\D/g, '');
   const lines = [
-    'Hi Tutorsala team — I filled out the start page form and want to book a free demo.',
+    'Hi Tutor Śālā team — I filled out the start page form and want to book a free demo.',
     '',
     `Name: ${data.first_name} ${data.last_name}`,
     `Center: ${data.center_name}`,

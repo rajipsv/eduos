@@ -24,7 +24,7 @@ export const LANDING_FEATURES = [
   {
     icon: '◆',
     title: 'Business Intelligence',
-    desc: 'KPIs, trends, and daily decisions. Tutorsala tells you what to do next, not just what happened.',
+    desc: 'KPIs, trends, and daily decisions. Tutor Śālā tells you what to do next, not just what happened.',
   },
   {
     icon: '✦',
@@ -42,7 +42,7 @@ export const LANDING_STEPS = [
   },
   {
     step: '2',
-    title: 'Week 1: classes run on Tutorsala',
+    title: 'Week 1: classes run on Tutor Śālā',
     desc: 'Teachers mark attendance and homework in seconds. Parents get WhatsApp updates and see their child in the parent portal.',
   },
   {
@@ -104,7 +104,7 @@ export const LANDING_PRICING_TIERS = [
     note: '1 branch · up to 100 active students',
     featured: true,
     features: [
-      'Full Tutorsala workspace — CRM, academy, comms, family portal',
+      'Full Tutor Śālā workspace — CRM, academy, comms, family portal',
       'Marketplace listing & guest inquiries',
       'Best for single-location centers (~40–100 students)',
     ],
@@ -121,7 +121,7 @@ export const LANDING_PRICING_TIERS = [
     features: [
       'Add locations as branches on one center account',
       'Branch switcher & branch-scoped CRM',
-      'One academy = one Tutorsala center (no duplicate signups)',
+      'One academy = one Tutor Śālā center (no duplicate signups)',
     ],
   },
   {
@@ -148,7 +148,7 @@ export const LOGIN_PORTALS = [
 
 export function buildPricingWhatsAppUrl(planName) {
   const digits = String(TUTORSALA_SALES_WHATSAPP).replace(/\D/g, '');
-  const text = `Hi Tutorsala team, I'm interested in the ${planName} plan. Please share platform subscription and payment details for my tuition center.`;
+  const text = `Hi Tutor Śālā team, I'm interested in the ${planName} plan. Please share platform subscription and payment details for my tuition center.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -156,10 +156,10 @@ export function renderLandingHeader() {
   return `
     <header class="landing-header">
       <div class="landing-header-inner">
-        <a href="#" class="landing-logo" data-scroll="top" aria-label="Tutorsala home">
-          <span class="brand-icon"><img src="img/tutorsala-logo.webp" width="128" height="128" alt="Tutorsala logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit;"></span>
+        <a href="#" class="landing-logo" data-scroll="top" aria-label="Tutor Śālā home">
+          <span class="brand-icon"><svg class="hall-icon" viewBox="0 0 22 18" width="22" height="18" fill="none" aria-hidden="true"><path d="M11 1L1 7V8H21V7L11 1Z" fill="#0F8B8D"/><rect x="3.5" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="9.75" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="16" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="1" y="16.5" width="20" height="1" rx="0.5" fill="#FFFFFF" fill-opacity="0.9"/></svg></span>
           <span class="landing-logo-text">
-            <strong>Tutorsala</strong>
+            <strong>Tutor Śālā</strong>
             <small>Less Chasing. More Teaching.</small>
           </span>
         </a>
@@ -185,9 +185,10 @@ export function renderLandingHero() {
         <div class="landing-hero-copy">
           <p class="landing-eyebrow">Tuition center management software</p>
           <h1 class="landing-headline">Run your entire tuition center<br><em>for the fee of one student.</em></h1>
-          <p class="landing-lead">Tutorsala is ₹3,000 a month, about what one student pays you, for enquiries, batches, attendance, fees and parent updates across your whole center. <strong>Launch offer: 50% off, just ₹1,500 a month.</strong></p>
+          <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
+          <p class="landing-lead">Tutor Śālā is ₹3,000 a month, about what one student pays you, for enquiries, batches, attendance, fees and parent updates across your whole center. <strong>Launch offer: 50% off, just ₹1,500 a month.</strong></p>
           <div class="landing-hero-actions">
-            <a class="btn btn-primary" href="${buildStartPageUrl()}">Book free demo</a>
+            <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free demo</a>
             <button type="button" class="btn btn-secondary" data-scroll="pricing">See pricing</button>
           </div>
           <div class="landing-stats">
@@ -222,7 +223,7 @@ export function renderLandingFeatures() {
       <div class="landing-section-head">
         <p class="landing-eyebrow">Platform capabilities</p>
         <h2>Everything your tuition center needs</h2>
-        <p class="landing-section-sub">Nine integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutorsala runs the business around it.</p>
+        <p class="landing-section-sub">Nine integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
       </div>
       <div class="landing-features-grid">
         ${LANDING_FEATURES.map((f) => `
@@ -236,13 +237,13 @@ export function renderLandingFeatures() {
 }
 
 export function renderLandingPricing() {
-  const generalUrl = buildPricingWhatsAppUrl('Tutorsala platform');
+  const generalUrl = buildPricingWhatsAppUrl('Tutor Śālā platform');
   return `
     <section class="landing-section landing-section-alt" id="pricing">
       <div class="landing-section-head">
         <p class="landing-eyebrow">Platform subscription</p>
         <h2>Simple annual plans for tuition centers</h2>
-        <p class="landing-section-sub">Tutorsala platform fee is separate from what you charge students — collect tuition on your own UPI or bank. Contact us on WhatsApp for invoice, UPI, or NEFT details and to activate your center.</p>
+        <p class="landing-section-sub">Tutor Śālā platform fee is separate from what you charge students — collect tuition on your own UPI or bank. Contact us on WhatsApp for invoice, UPI, or NEFT details and to activate your center.</p>
       </div>
       <div class="landing-pricing-grid">
         ${LANDING_PRICING_TIERS.map((tier) => `
@@ -264,9 +265,9 @@ export function renderLandingPricing() {
       <div class="landing-pricing-foot">
         <p><strong>Example:</strong> 2 branches, 120 students (60 each) → ₹18,000 + ₹12,000 = <strong>₹30,000/year</strong>. GST may apply on platform fee.</p>
         <div class="landing-pricing-contact">
-          <a class="btn btn-primary" href="${buildStartPageUrl()}">Book free demo</a>
+          <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free demo</a>
           <a class="btn btn-secondary" href="${generalUrl}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
-          <a class="landing-pricing-email" href="mailto:${TUTORSALA_SALES_EMAIL}?subject=Tutorsala%20platform%20subscription">${TUTORSALA_SALES_EMAIL}</a>
+          <a class="landing-pricing-email" href="mailto:${TUTORSALA_SALES_EMAIL}?subject=Tutor Śālā%20platform%20subscription">${TUTORSALA_SALES_EMAIL}</a>
         </div>
       </div>
     </section>`;
@@ -277,7 +278,7 @@ export function renderLandingHowItWorks() {
     <section class="landing-section landing-section-alt" id="how-it-works">
       <div class="landing-section-head">
         <p class="landing-eyebrow">How it works</p>
-        <h2>Running on Tutorsala in your first month</h2>
+        <h2>Running on Tutor Śālā in your first month</h2>
         <p class="landing-section-sub">Start with a free 30-day pilot. We set it up with you, so your team and parents can begin from day one.</p>
       </div>
       <div class="landing-features-grid">
@@ -296,8 +297,8 @@ export function renderLandingFooter() {
     <footer class="landing-footer">
       <div class="landing-footer-inner">
         <div class="landing-logo landing-logo-footer">
-          <span class="brand-icon"><img src="img/tutorsala-logo.webp" width="128" height="128" alt="Tutorsala logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit;"></span>
-          <strong>Tutorsala</strong>
+          <span class="brand-icon"><svg class="hall-icon" viewBox="0 0 22 18" width="22" height="18" fill="none" aria-hidden="true"><path d="M11 1L1 7V8H21V7L11 1Z" fill="#0F8B8D"/><rect x="3.5" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="9.75" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="16" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="1" y="16.5" width="20" height="1" rx="0.5" fill="#FFFFFF" fill-opacity="0.9"/></svg></span>
+          <strong>Tutor Śālā</strong>
         </div>
         <p>Operations platform for tuition centers — not course hosting.</p>
         <p class="landing-footer-links">
@@ -311,11 +312,11 @@ export function renderLandingFooter() {
           <span aria-hidden="true">·</span>
           <button type="button" class="landing-footer-link" data-scroll="pricing">Pricing</button>
           <span aria-hidden="true">·</span>
-          <a href="${buildPricingWhatsAppUrl('Tutorsala platform')}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
+          <a href="${buildPricingWhatsAppUrl('Tutor Śālā platform')}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
           <span aria-hidden="true">·</span>
           <a href="mailto:${TUTORSALA_SALES_EMAIL}">${TUTORSALA_SALES_EMAIL}</a>
         </p>
-        <p class="landing-footer-copy">© ${new Date().getFullYear()} Tutorsala</p>
+        <p class="landing-footer-copy">© ${new Date().getFullYear()} Tutor Śālā</p>
       </div>
     </footer>`;
 }

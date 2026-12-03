@@ -245,7 +245,7 @@ function studentSuccessDetail(studentId) {
         <div class="grid-2" style="margin-top:16px">
           <div>
             <h4 style="font-size:0.85rem;margin:0 0 6px">Strengths</h4>
-            ${success.strengths.map((s) => `<div class="insight-item" style="background:var(--primary-soft);border-color:rgba(45,106,79,0.2)">${s}</div>`).join('')}
+            ${success.strengths.map((s) => `<div class="insight-item" style="background:var(--primary-soft);border-color:rgba(11, 114, 117,0.2)">${s}</div>`).join('')}
           </div>
           <div>
             <h4 style="font-size:0.85rem;margin:0 0 6px">Recommendations</h4>
@@ -1037,7 +1037,7 @@ function parentMessagesView(studentId) {
             (
               q,
             ) => `<div class="message-item"><div class="meta"><span>${esc(q.date)}</span><span>${isInquiryOpen(q) ? 'Waiting for reply' : 'Answered'}</span></div><div class="body">${esc(q.message)}</div>
-        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #2f6b4f)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}</div>`,
+        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #0b7275)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}</div>`,
           )
           .join('') || '<p class="empty-state">No messages sent yet</p>'
       }
@@ -1113,7 +1113,7 @@ function parentInboxHtml() {
         return `<div class="message-item">
         <div class="meta"><span><strong>${esc(parent)}</strong> · ${esc(student)}</span><span>${esc(when)} · <span class="badge ${isInquiryOpen(q) ? 'badge-red' : 'badge-green'}">${isInquiryOpen(q) ? 'Needs reply' : 'Answered'}</span></span></div>
         <div class="body">${esc(q.message)}</div>
-        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #2f6b4f)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}
+        ${(q.replies || []).map((r) => `<div class="body" style="margin-top:8px;padding-left:12px;border-left:3px solid var(--primary, #0b7275)"><strong>${esc(r.byName || 'Centre')}:</strong> ${esc(r.message)}</div>`).join('')}
         <button class="btn btn-sm btn-primary" style="margin-top:8px" data-action="reply-inquiry" data-id="${esc(q.id)}">Reply</button>
       </div>`;
       })
