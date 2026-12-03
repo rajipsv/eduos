@@ -141,7 +141,7 @@ export function renderLandingHeader() {
         </nav>
         <div class="landing-header-cta">
           <button type="button" class="btn btn-ghost btn-sm landing-install-btn hidden" data-pwa-install>Install app</button>
-          <a class="btn btn-secondary btn-sm" href="${buildStartPageUrl()}">Book free demo</a>
+          <a class="btn btn-cta btn-sm" href="${buildStartPageUrl()}">Book free demo</a>
           <button type="button" class="btn btn-primary btn-sm" data-auth-open-login>Log in</button>
         </div>
       </div>
