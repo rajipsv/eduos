@@ -2681,3 +2681,6 @@ tr.invoice-reported { background: color-mix(in srgb, var(--accent, #e67700) 6%, 
 .landing-logo-text strong { font-weight: 800; letter-spacing: -0.02em; }
 .landing-meaning { margin: 0 0 10px; font-size: 0.95rem; color: var(--text-muted); }
 .landing-meaning strong { color: var(--primary); }
+
+/* Free pilot steps: the badge sits above the title instead of over it */
+#pricing .landing-pricing-badge { position: static; display: inline-block; width: fit-content; align-self: flex-start; margin-bottom: 12px; transform: none; }

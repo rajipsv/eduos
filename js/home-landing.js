@@ -93,49 +93,19 @@ export function buildStartPageUrl(extra = {}) {
   return base ? `${base}${path}` : path;
 }
 
-export const LANDING_PRICING_TIERS = [
+// The free pilot replaces public prices: pricing is shared one-to-one after the pilot.
+export const LANDING_PILOT_STEPS = [
   {
-    id: 'starter',
-    name: 'Starter',
-    listPrice: '₹36,000',
-    price: '₹18,000',
-    discount: '50% off',
-    period: '/ year',
-    note: '1 branch · up to 100 active students',
-    featured: true,
-    features: [
-      'Full Tutor Śālā workspace — CRM, academy, comms, family portal',
-      'Marketplace listing & guest inquiries',
-      'Best for single-location centers (~40–100 students)',
-    ],
+    title: 'Book a 15-minute call',
+    text: 'Tell us about your batches, teachers and fees. We show you the app for a centre like yours.',
   },
   {
-    id: 'branch',
-    name: 'Multi-branch add-on',
-    listPrice: '₹24,000',
-    price: '+ ₹12,000',
-    discount: '50% off',
-    period: '/ branch / year',
-    note: '+ ₹30 / student / year above 100 per branch',
-    featured: false,
-    features: [
-      'Add locations as branches on one center account',
-      'Branch switcher & branch-scoped CRM',
-      'One academy = one Tutor Śālā center (no duplicate signups)',
-    ],
+    title: 'We set it up with you',
+    text: 'On the call we add your batches, teachers and fees, and import your students from Excel. Nothing to install.',
   },
   {
-    id: 'pilot',
-    name: 'Design partner',
-    price: '30-day pilot',
-    period: ' · no charge',
-    note: 'Limited early centers',
-    featured: false,
-    features: [
-      'Full platform access during pilot',
-      'Feedback calls & case study (with permission)',
-      'Convert to Starter or branch plan after pilot',
-    ],
+    title: 'Run your centre free for 30 days',
+    text: 'Use enquiries, attendance, fees and parent updates for real. After the pilot, we talk one-to-one about what suits your centre.',
   },
 ];
 
@@ -165,7 +135,7 @@ export function renderLandingHeader() {
         </a>
         <nav class="landing-nav" aria-label="Main">
           <button type="button" class="landing-nav-link" data-scroll="features">Features</button>
-          <button type="button" class="landing-nav-link" data-scroll="pricing">Pricing</button>
+          <button type="button" class="landing-nav-link" data-scroll="pricing">Free pilot</button>
           <button type="button" class="landing-nav-link" data-scroll="how-it-works">How it works</button>
           <button type="button" class="landing-nav-link" data-scroll="tuitions">Browse tuitions</button>
         </nav>
@@ -186,10 +156,10 @@ export function renderLandingHero() {
           <p class="landing-eyebrow">Tuition center management software</p>
           <h1 class="landing-headline">Run your entire tuition center<br><em>for the fee of one student.</em></h1>
           <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
-          <p class="landing-lead">Tutor Śālā is ₹3,000 a month, about what one student pays you, for enquiries, batches, attendance, fees and parent updates across your whole center. <strong>Launch offer: 50% off, just ₹1,500 a month.</strong></p>
+          <p class="landing-lead">Tutor Śālā runs enquiries, batches, attendance, fees and parent updates across your whole center, so you can get back to teaching. <strong>Free 30-day pilot for a few centres, set up with you on a call.</strong></p>
           <div class="landing-hero-actions">
             <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free demo</a>
-            <button type="button" class="btn btn-secondary" data-scroll="pricing">See pricing</button>
+            <button type="button" class="btn btn-secondary" data-scroll="pricing">How the pilot works</button>
           </div>
           <div class="landing-stats">
             ${LANDING_STATS.map((s) => `
@@ -237,37 +207,28 @@ export function renderLandingFeatures() {
 }
 
 export function renderLandingPricing() {
-  const generalUrl = buildPricingWhatsAppUrl('Tutor Śālā platform');
+  const generalUrl = buildPricingWhatsAppUrl('Tutor Śālā free pilot');
   return `
     <section class="landing-section landing-section-alt" id="pricing">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">Platform subscription</p>
-        <h2>Simple annual plans for tuition centers</h2>
-        <p class="landing-section-sub">Tutor Śālā platform fee is separate from what you charge students — collect tuition on your own UPI or bank. Contact us on WhatsApp for invoice, UPI, or NEFT details and to activate your center.</p>
+        <p class="landing-eyebrow">Free 30-day pilot</p>
+        <h2>Try it in your centre, free for 30 days</h2>
+        <p class="landing-section-sub">For a few early centres. No payment to start. Tuition fees always go straight to your own UPI or bank, never through us.</p>
       </div>
       <div class="landing-pricing-grid">
-        ${LANDING_PRICING_TIERS.map((tier) => `
-          <article class="landing-pricing-card${tier.featured ? ' landing-pricing-card-featured' : ''}">
-            ${tier.featured ? '<span class="landing-pricing-badge">Most popular</span>' : ''}
-            <h3>${esc(tier.name)}</h3>
-            <div class="landing-pricing-price">
-              ${tier.listPrice ? `<span class="landing-pricing-list"><s>${esc(tier.listPrice)}</s></span>` : ''}
-              <span class="landing-pricing-amount">${esc(tier.price)}</span>
-              <span class="landing-pricing-period">${esc(tier.period)}</span>
-            </div>
-            ${tier.discount ? `<span class="landing-pricing-discount">${esc(tier.discount)}</span>` : ''}
-            <p class="landing-pricing-note">${esc(tier.note)}</p>
-            <ul class="landing-pricing-features">
-              ${tier.features.map((f) => `<li>${f}</li>`).join('')}
-            </ul>
+        ${LANDING_PILOT_STEPS.map((step, i) => `
+          <article class="landing-pricing-card${i === 2 ? ' landing-pricing-card-featured' : ''}">
+            <span class="landing-pricing-badge">Step ${i + 1}</span>
+            <h3>${esc(step.title)}</h3>
+            <p class="landing-pricing-note">${esc(step.text)}</p>
           </article>`).join('')}
       </div>
       <div class="landing-pricing-foot">
-        <p><strong>Example:</strong> 2 branches, 120 students (60 each) → ₹18,000 + ₹12,000 = <strong>₹30,000/year</strong>. GST may apply on platform fee.</p>
+        <p>Pricing is shared one-to-one after you've tried it.</p>
         <div class="landing-pricing-contact">
-          <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free demo</a>
-          <a class="btn btn-secondary" href="${generalUrl}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
-          <a class="landing-pricing-email" href="mailto:${TUTORSALA_SALES_EMAIL}?subject=Tutor Śālā%20platform%20subscription">${TUTORSALA_SALES_EMAIL}</a>
+          <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free pilot call</a>
+          <a class="btn btn-secondary" href="${generalUrl}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+          <a class="landing-pricing-email" href="mailto:${TUTORSALA_SALES_EMAIL}?subject=Tutor%20%C5%9A%C4%81l%C4%81%20free%20pilot">${TUTORSALA_SALES_EMAIL}</a>
         </div>
       </div>
     </section>`;
@@ -310,7 +271,7 @@ export function renderLandingFooter() {
           <span aria-hidden="true">·</span>
           <a href="/contact">Contact</a>
           <span aria-hidden="true">·</span>
-          <button type="button" class="landing-footer-link" data-scroll="pricing">Pricing</button>
+          <button type="button" class="landing-footer-link" data-scroll="pricing">Free pilot</button>
           <span aria-hidden="true">·</span>
           <a href="${buildPricingWhatsAppUrl('Tutor Śālā platform')}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
           <span aria-hidden="true">·</span>

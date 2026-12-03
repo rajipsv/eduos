@@ -9,7 +9,9 @@ const html = readFileSync(INDEX_PATH, 'utf8');
 test('index.html contains the landing page before any script runs', () => {
   assert.match(html, /<h1 class="landing-headline">Run your entire tuition center/);
   assert.match(html, /Book free demo/);
-  assert.match(html, /₹18,000/);
+  assert.match(html, /Free 30-day pilot/);
+  // Pricing is shared one-to-one, never on the public page.
+  assert.doesNotMatch(html, /₹\s?\d/);
   assert.match(html, /href="\/privacy"/);
 });
 
