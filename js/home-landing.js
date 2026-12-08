@@ -171,10 +171,7 @@ export function renderLandingHeader() {
             <small>Less Chasing. More Teaching.</small>
           </span>
         </a>
-        <nav class="landing-nav" aria-label="Main">
-          <a class="landing-nav-link" href="/#tuitions" data-scroll="tuitions">Find a teacher</a>
-          <a class="landing-nav-link" href="/for-teachers">For teachers</a>
-        </nav>
+        <div class="landing-nav" aria-hidden="true"></div>
         <div class="landing-header-cta">
           <button type="button" class="btn btn-ghost btn-sm landing-install-btn hidden" data-pwa-install>Install app</button>
           <a class="btn btn-cta btn-sm" href="/list-centre">List free</a>
@@ -388,9 +385,9 @@ export function renderLandingPage(marketplaceHtml) {
       ${renderLandingHeader()}
       <main>
         ${renderLandingHero()}
+        ${renderWhySala()}
         ${renderLandingMarketplace(marketplaceHtml)}
         ${renderParentsHowItWorks()}
-        ${renderWhySala()}
       </main>
       ${renderLandingFooter()}
     </div>`;
