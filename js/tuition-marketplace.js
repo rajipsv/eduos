@@ -492,6 +492,9 @@ export function bindTuitionMarketplaceEvents(ctx) {
     });
   };
 
+  // "Teaches abroad" filter for families outside India: ?abroad=1 or the home page button.
+  let abroadOnly = new URLSearchParams(window.location.search).get('abroad') === '1';
+
   const refreshGrid = ({ resetPage = false } = {}) => {
     const grid = document.getElementById('tuitionGrid');
     const pager = document.getElementById('tuitionPager');
@@ -501,13 +504,21 @@ export function bindTuitionMarketplaceEvents(ctx) {
     if (resetPage) displayCount = TUITION_PAGE_SIZE;
 
     const all = sortListings(getListedCenters(rawState), rawState);
-    const filtered = filterListings(all, filters);
+    const filtered = filterListings(all, filters).filter((l) => !abroadOnly || l.teachesAbroad);
     const visible = filtered.slice(0, displayCount);
     const filtering = hasActiveFilters(filters);
 
-    grid.innerHTML = visible.length
-      ? visible.map((l) => tuitionCard(l, rawState)).join('')
+    const abroadNote = abroadOnly
+      ? '<p class="tuition-abroad-note">Showing teachers who teach students abroad online. <button type="button" class="btn btn-ghost btn-sm" data-action="tuition-abroad-clear">Show all teachers</button></p>'
+      : '';
+    const empty = abroadOnly
+      ? '<p class="empty-state">Teachers who teach abroad are joining now. Check back soon, or show all teachers.</p>'
       : '<p class="empty-state">No centers match your search. Try another category, city, or program.</p>';
+    grid.innerHTML = abroadNote + (visible.length ? visible.map((l) => tuitionCard(l, rawState)).join('') : empty);
+    grid.querySelector('[data-action="tuition-abroad-clear"]')?.addEventListener('click', () => {
+      abroadOnly = false;
+      refreshGrid({ resetPage: true });
+    });
 
     if (pager) {
       pager.innerHTML = pagerHtml({
@@ -525,6 +536,15 @@ export function bindTuitionMarketplaceEvents(ctx) {
   };
 
   refreshGrid({ resetPage: true });
+
+  document.querySelectorAll('[data-abroad-filter]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      abroadOnly = true;
+      refreshGrid({ resetPage: true });
+      document.getElementById('tuitions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 
   // A shared link (?centre=<slug>) opens that center's details straight away.
   const wanted = new URLSearchParams(window.location.search).get('centre');
