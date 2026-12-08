@@ -184,7 +184,6 @@ export function renderLandingHero() {
     <section class="landing-hero landing-hero-doors" id="top">
       <div class="landing-doors-head">
         <h1 class="landing-headline">A hall of learning for every family and every teacher</h1>
-        <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
       </div>
       <div class="landing-doors">
         <article class="landing-door landing-door-parents">
