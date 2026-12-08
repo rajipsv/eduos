@@ -98,6 +98,13 @@ function inboundStageOptions(selected) {
   return stages.map(([id, label]) => `<option value="${id}"${selected === id ? ' selected' : ''}>${label}</option>`).join('');
 }
 
+// A free-listing row shows what the centre teaches instead of a demo pain point.
+function listingSummary(lead) {
+  return [lead.subjects, lead.mode, lead.languages, lead.slots && `Slots: ${lead.slots}`, lead.fee && `Fee: ${lead.fee}`, lead.sampleLink]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function renderInboundLeadRows(leads) {
   if (!leads.length) {
     return '<p class="empty-state">No demo requests yet. Share <code>start-page.html</code> in Meta ads or from the website.</p>';
@@ -109,11 +116,11 @@ function renderInboundLeadRows(leads) {
         <td><small>${(lead.createdAt || '').slice(0, 10)}</small></td>
         <td><strong>${esc(lead.name)}</strong><br><small>${esc(lead.phone)}<br>${esc(lead.email)}</small></td>
         <td>${esc(lead.centerName)}<br><small>${esc(lead.city)}</small></td>
-        <td>${esc(lead.students || '—')}</td>
-        <td style="max-width:260px;white-space:pre-wrap">${esc(lead.pain || '—')}</td>
-        <td><span class="badge badge-gray">${esc(lead.source || 'Start Page')}</span></td>
+        <td>${esc(lead.kind === 'listing' ? lead.ages || '—' : lead.students || '—')}</td>
+        <td style="max-width:260px;white-space:pre-wrap">${esc(lead.kind === 'listing' ? listingSummary(lead) : lead.pain || '—')}</td>
+        <td><span class="badge ${lead.kind === 'listing' ? 'badge-green' : 'badge-gray'}">${esc(lead.kind === 'listing' ? 'Free listing' : lead.source || 'Start Page')}</span></td>
         <td><select class="inbound-stage-select" data-inbound-stage="${esc(lead.id)}">${inboundStageOptions(lead.stage)}</select></td>
-        <td><a class="btn btn-sm btn-secondary" href="https://wa.me/919553371972?text=${encodeURIComponent(`Hi ${lead.firstName}, following up on your Tutorsala demo request for ${lead.centerName}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></td>
+        <td><a class="btn btn-sm btn-secondary" href="https://wa.me/919553371972?text=${encodeURIComponent(lead.kind === 'listing' ? `Hi ${lead.firstName}, thanks for listing ${lead.centerName} on Tutor Śālā. Here is your page link:` : `Hi ${lead.firstName}, following up on your Tutorsala demo request for ${lead.centerName}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></td>
       </tr>`).join('')}
     </tbody></table></div>`;
 }

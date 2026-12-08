@@ -108,6 +108,74 @@ export function validateInboundLeadBody(body) {
   return { lead };
 }
 
+const LISTING_MODES = ['online', 'in-person', 'both'];
+
+/**
+ * "List my centre free" form (list-centre.html). Stored in the same table as demo
+ * requests, with kind "listing". Nothing is published until the centre is checked.
+ */
+export function validateListingBody(body) {
+  if (!body || typeof body !== 'object') return { error: 'invalid_body', status: 400 };
+  if (cleanText(body.website)) return { honeypot: true };
+
+  const centerName = cleanText(body.center_name, 160);
+  const contactName = cleanText(body.contact_name, 120);
+  const phone = cleanText(body.phone, 24);
+  const email = cleanText(body.email, 160);
+  const city = cleanText(body.city, 80);
+  const mode = cleanText(body.mode, 20);
+  const subjects = cleanText(body.subjects, 300);
+  const languages = cleanText(body.languages, 200);
+  const ages = cleanText(body.ages, 120);
+  const slots = cleanText(body.slots, 300);
+  const fee = cleanText(body.fee, 120);
+  const sampleLink = cleanText(body.sample_link, 300);
+  const consent = body.consent === true || body.consent === 'on' || body.consent === 'yes';
+
+  const missing = [];
+  if (!centerName) missing.push('center_name');
+  if (!contactName) missing.push('contact_name');
+  if (!phone) missing.push('phone');
+  if (!city) missing.push('city');
+  if (!mode) missing.push('mode');
+  if (!subjects) missing.push('subjects');
+  if (!consent) missing.push('consent');
+  if (missing.length) return { error: 'missing_fields', fields: missing, status: 400 };
+
+  if (!LISTING_MODES.includes(mode)) return { error: 'invalid_mode', status: 400 };
+  if (phone.replace(/\D/g, '').length < 10) return { error: 'invalid_phone', status: 400 };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'invalid_email', status: 400 };
+  if (sampleLink && !/^https:\/\/\S+$/i.test(sampleLink)) return { error: 'invalid_link', status: 400 };
+
+  const now = new Date().toISOString();
+  return {
+    lead: {
+      id: uid('listing'),
+      kind: 'listing',
+      createdAt: now,
+      updatedAt: now,
+      stage: 'inquiry',
+      source: cleanText(body.utm_source, 120).replace(/\+/g, ' ') || 'List my centre',
+      name: contactName,
+      firstName: contactName.split(/\s+/)[0],
+      centerName,
+      city,
+      phone,
+      email: email || null,
+      mode,
+      subjects,
+      languages: languages || null,
+      ages: ages || null,
+      slots: slots || null,
+      fee: fee || null,
+      sampleLink: sampleLink || null,
+      consentAt: now,
+      utm: buildUtm(body),
+      activities: [{ id: uid('act'), type: 'inquiry', note: 'Submitted free listing form', at: now }],
+    },
+  };
+}
+
 /** One demo request per IP every 45 seconds (shared across server instances). */
 export async function checkRateLimit(ip) {
   const r = await hitRateLimit('inbound:ip', ip || 'unknown', { limit: 1, windowSec: 45 });

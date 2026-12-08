@@ -389,6 +389,9 @@ img, svg { display: block; }
 }
 
 .field--full { grid-column: 1 / -1; }
+.field.field--check { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+.field.field--check input { padding: 0; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--primary); }
+.field.field--check span { flex: 1; font-weight: 500; color: var(--text); }
 
 .field span {
   font-size: 13px;

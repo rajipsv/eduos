@@ -48,6 +48,8 @@ const PUBLIC_PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
   '/start-page.html': 'start-page.html',
+  '/list-centre': 'list-centre.html',
+  '/list-centre.html': 'list-centre.html',
   '/privacy': 'privacy.html',
   '/privacy.html': 'privacy.html',
   '/terms': 'terms.html',

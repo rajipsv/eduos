@@ -11,6 +11,7 @@
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/list-centre", "destination": "/list-centre.html" },
     {
       "source": "/api/:path*",
       "destination": "/api/index?__path=:path*"

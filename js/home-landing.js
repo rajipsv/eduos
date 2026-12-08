@@ -53,7 +53,7 @@ export const LANDING_STEPS = [
 ];
 
 export const LANDING_STATS = [
-  { value: '9', label: 'Platform pillars' },
+  { value: '6', label: 'Platform pillars' },
   { value: '4', label: 'Role-based portals' },
   { value: '1', label: 'Ops platform — not an LMS' },
 ];
@@ -118,7 +118,7 @@ export const LOGIN_PORTALS = [
 
 export function buildPricingWhatsAppUrl(planName) {
   const digits = String(TUTORSALA_SALES_WHATSAPP).replace(/\D/g, '');
-  const text = `Hi Tutor Śālā team, I'm interested in the ${planName} plan. Please share platform subscription and payment details for my tuition center.`;
+  const text = `Hi Tutor Śālā team, I'd like to know more about the ${planName} for my tuition center.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -227,6 +227,7 @@ export function renderLandingPricing() {
         <p>Pricing is shared one-to-one after you've tried it.</p>
         <div class="landing-pricing-contact">
           <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free pilot call</a>
+          <a class="btn btn-secondary" href="/list-centre">List my centre free</a>
           <a class="btn btn-secondary" href="${generalUrl}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
           <a class="landing-pricing-email" href="mailto:${TUTORSALA_SALES_EMAIL}?subject=Tutor%20%C5%9A%C4%81l%C4%81%20free%20pilot">${TUTORSALA_SALES_EMAIL}</a>
         </div>

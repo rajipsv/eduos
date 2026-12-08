@@ -5,6 +5,7 @@ import {
   listInboundLeads,
   updateInboundLead,
   validateInboundLeadBody,
+  validateListingBody,
 } from './inbound-leads.js';
 
 function clientIp(req) {
@@ -40,7 +41,7 @@ export async function handleCreateInboundLead(req, res) {
       });
     }
 
-    const validated = validateInboundLeadBody(req.body);
+    const validated = req.body?.kind === 'listing' ? validateListingBody(req.body) : validateInboundLeadBody(req.body);
     if (validated.honeypot) {
       return res.status(200).json({ ok: true, id: 'ignored' });
     }

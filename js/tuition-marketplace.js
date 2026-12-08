@@ -232,7 +232,7 @@ export function renderTuitionMarketplace(rawState, options = {}) {
     </div>
     <div class="card-grid" id="tuitionGrid">${initial.length
     ? initial.map((l) => tuitionCard(l, rawState)).join('')
-    : '<p class="empty-state">No tuition centers available right now.</p>'}</div>
+    : '<p class="empty-state">Centres are joining now. Do you teach? <a href="/list-centre">List your centre free</a>.</p>'}</div>
     <div class="tuition-pager" id="tuitionPager">${pagerHtml({
     shown: initial.length,
     total: listings.length,
