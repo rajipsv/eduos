@@ -36,6 +36,7 @@ export function bindStrengthMeter(inputId, meterId, context = () => ({})) {
 import { renderTuitionMarketplace, bindTuitionMarketplaceEvents, TUITION_PENDING_KEY } from './tuition-marketplace.js';
 import {
   renderLandingPage,
+  renderTeachersPage,
   bindLandingScroll,
   LOGIN_PORTALS,
 } from './home-landing.js';
@@ -49,6 +50,8 @@ export function renderAuthScreen(mode = 'home', params = {}) {
 }
 
 function renderAuthHome() {
+  // /for-teachers: the teachers' page; everything else is the parents' home page.
+  if (/^\/for-teachers(\.html)?\/?$/.test(window.location.pathname)) return renderTeachersPage();
   const rawState = getRawState();
   const marketplaceHtml = renderTuitionMarketplace(rawState, { publicHome: true });
 

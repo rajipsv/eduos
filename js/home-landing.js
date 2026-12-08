@@ -132,6 +132,13 @@ const DOOR_CATEGORIES = [
   { id: 'art', label: 'Art' },
 ];
 
+// Parents' three steps on the home page.
+const PARENT_STEPS = [
+  { title: 'Search', text: 'Tell us what your child wants to learn: a subject, an instrument, a dance style or a language.' },
+  { title: 'Send a free trial request', text: 'Pick a teacher or centre and send a request. No sign-in, no payment.' },
+  { title: 'The teacher gets back to you', text: 'Agree a trial class time, then decide whether to continue.' },
+];
+
 /** Parents' door: the search box and subject chips filter the marketplace below. */
 function bindLandingDoors() {
   const goToMarketplace = () => document.getElementById('tuitions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -165,14 +172,12 @@ export function renderLandingHeader() {
           </span>
         </a>
         <nav class="landing-nav" aria-label="Main">
-          <button type="button" class="landing-nav-link" data-scroll="tuitions">Find a teacher</button>
-          <button type="button" class="landing-nav-link" data-scroll="features">For centres</button>
-          <button type="button" class="landing-nav-link" data-scroll="pricing">Free pilot</button>
-          <button type="button" class="landing-nav-link" data-scroll="how-it-works">How it works</button>
+          <a class="landing-nav-link" href="/#tuitions" data-scroll="tuitions">Find a teacher</a>
+          <a class="landing-nav-link" href="/for-teachers">For teachers</a>
         </nav>
         <div class="landing-header-cta">
           <button type="button" class="btn btn-ghost btn-sm landing-install-btn hidden" data-pwa-install>Install app</button>
-          <a class="btn btn-cta btn-sm" href="/list-centre">List centre free</a>
+          <a class="btn btn-cta btn-sm" href="/list-centre">List free</a>
           <button type="button" class="btn btn-primary btn-sm" data-auth-open-login>Log in</button>
         </div>
       </div>
@@ -181,37 +186,82 @@ export function renderLandingHeader() {
 
 export function renderLandingHero() {
   return `
-    <section class="landing-hero landing-hero-doors" id="top">
-      <div class="landing-doors-head">
-        <h1 class="landing-headline">A hall of learning for every family and every teacher</h1>
+    <section class="landing-hero landing-hero-parents" id="top">
+      <h1 class="landing-headline">Find the right teacher for your child</h1>
+      <p class="landing-hero-sub">Music, dance, languages, shlokas, academics, coding and more. Online or near you. Send a free trial request, no sign-in needed.</p>
+      <form class="landing-door-search landing-hero-search" data-door-search role="search">
+        <label class="sr-only" for="doorSearch">What should your child learn?</label>
+        <input id="doorSearch" type="search" placeholder="What should your child learn?" autocomplete="off">
+        <button type="submit" class="btn btn-cta">Find a teacher</button>
+      </form>
+      <div class="landing-hero-chips" aria-label="Popular subjects">
+        <span>Popular:</span>
+        ${DOOR_CATEGORIES.map((c) => `<button type="button" class="landing-door-chip" data-door-category="${esc(c.id)}">${esc(c.label)}</button>`).join('')}
       </div>
-      <div class="landing-doors">
-        <article class="landing-door landing-door-parents">
-          <p class="landing-door-eyebrow">For parents</p>
-          <h2>Find a teacher for my child</h2>
-          <p>Music, dance, languages, shlokas, academics, coding and more. Online or near you. Send a free trial request, no sign-in needed.</p>
-          <form class="landing-door-search" data-door-search role="search">
-            <label class="sr-only" for="doorSearch">What should your child learn?</label>
-            <input id="doorSearch" type="search" placeholder="Carnatic music, Kuchipudi, Telugu, Maths…" autocomplete="off">
-            <button type="submit" class="btn btn-cta">Search</button>
-          </form>
-          <div class="landing-door-chips">
-            ${DOOR_CATEGORIES.map((c) => `<button type="button" class="landing-door-chip" data-door-category="${esc(c.id)}">${esc(c.label)}</button>`).join('')}
-          </div>
+    </section>`;
+}
+
+export function renderParentsHowItWorks() {
+  return `
+    <section class="landing-section landing-section-alt" id="parents-how">
+      <div class="landing-section-head">
+        <p class="landing-eyebrow">How it works</p>
+        <h2>Find a teacher in three steps</h2>
+      </div>
+      <div class="landing-features-grid">
+        ${PARENT_STEPS.map((st, i) => `
+          <article class="landing-feature-card">
+            <span class="landing-feature-icon">${i + 1}</span>
+            <h3>${esc(st.title)}</h3>
+            <p>${esc(st.text)}</p>
+          </article>`).join('')}
+      </div>
+    </section>`;
+}
+
+export function renderWhySala() {
+  return `
+    <section class="landing-section" id="why">
+      <div class="landing-section-head">
+        <p class="landing-eyebrow">Why Tutor Śālā</p>
+        <h2>One place for families and the teachers they trust</h2>
+      </div>
+      <div class="landing-why">
+        <article class="landing-why-half">
+          <h3>Are you a parent?</h3>
+          <ul class="landing-why-list">
+            <li><strong>Search easily</strong> by subject, online or near you.</li>
+            <li><strong>Free trial first</strong>, so your child can try before you decide.</li>
+            <li><strong>No sign-in</strong> to send a request. The teacher gets back to you.</li>
+          </ul>
+          <a class="btn btn-primary" href="/#tuitions" data-scroll="tuitions">Find a teacher</a>
         </article>
-        <article class="landing-door landing-door-teachers">
-          <p class="landing-door-eyebrow">For teachers, coaches and centres</p>
-          <h2>I teach, coach or run a centre</h2>
-          <ul class="landing-door-list">
-            <li><strong>Be found by parents:</strong> list your centre free, in 2 minutes.</li>
+        <article class="landing-why-half landing-why-teachers">
+          <h3>Are you a teacher, coach or centre?</h3>
+          <ul class="landing-why-list">
+            <li><strong>List free in 2 minutes</strong> and be found by parents.</li>
             <li><strong>Your own page</strong> to share on WhatsApp and Instagram.</li>
-            <li><strong>Run your centre:</strong> enquiries, batches, attendance, fees and parent updates. Free 30-day pilot, set up with you on a call.</li>
+            <li><strong>Fees go straight to your UPI.</strong> We take no cut of your fees.</li>
+            <li><strong>Run your centre</strong> with the full app: free 30-day pilot, set up with you.</li>
           </ul>
           <div class="landing-door-actions">
             <a class="btn btn-cta" href="/list-centre">List my centre free</a>
-            <a class="btn btn-secondary" href="${buildStartPageUrl()}">Book free pilot call</a>
+            <a class="btn btn-secondary" href="/for-teachers">For teachers</a>
           </div>
         </article>
+      </div>
+    </section>`;
+}
+
+export function renderTeachersHero() {
+  return `
+    <section class="landing-hero landing-hero-parents" id="top">
+      <p class="landing-eyebrow">For teachers, coaches and centres</p>
+      <h1 class="landing-headline">Get found by parents. Run your centre without the chase.</h1>
+      <p class="landing-hero-sub">List your classes free so parents can find you. When you're ready, run enquiries, batches, attendance, fees and parent updates in one app. Fees go straight to your own UPI or bank.</p>
+      <div class="landing-door-actions landing-hero-actions-center">
+        <a class="btn btn-cta" href="/list-centre">List my centre free</a>
+        <a class="btn btn-secondary" href="${buildStartPageUrl()}">Book free pilot call</a>
       </div>
     </section>`;
 }
@@ -220,7 +270,7 @@ export function renderLandingFeatures() {
   return `
     <section class="landing-section" id="features">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">For teachers and centres</p>
+        <p class="landing-eyebrow">What you get</p>
         <h2>Everything your tuition center needs</h2>
         <p class="landing-section-sub">Six integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
       </div>
@@ -291,7 +341,7 @@ export function renderLandingFooter() {
           <span class="brand-icon"><svg class="hall-icon" viewBox="0 0 22 18" width="22" height="18" fill="none" aria-hidden="true"><path d="M11 1L1 7V8H21V7L11 1Z" fill="#0F8B8D"/><rect x="3.5" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="9.75" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="16" y="8.5" width="2.5" height="8" rx="0.5" fill="#0F8B8D"/><rect x="1" y="16.5" width="20" height="1" rx="0.5" fill="#FFFFFF" fill-opacity="0.9"/></svg></span>
           <strong>Tutor Śālā</strong>
         </div>
-        <p>Operations platform for tuition centers — not course hosting.</p>
+        <p>Find a teacher for your child. List and run your classes.</p>
         <p class="landing-footer-links">
           <a href="${buildStartPageUrl()}">Book free demo</a>
           <span aria-hidden="true">·</span>
@@ -301,7 +351,9 @@ export function renderLandingFooter() {
           <span aria-hidden="true">·</span>
           <a href="/contact">Contact</a>
           <span aria-hidden="true">·</span>
-          <button type="button" class="landing-footer-link" data-scroll="pricing">Free pilot</button>
+          <a href="/for-teachers">For teachers</a>
+          <span aria-hidden="true">·</span>
+          <a href="/list-centre">List your centre free</a>
           <span aria-hidden="true">·</span>
           <a href="${buildPricingWhatsAppUrl('Tutor Śālā platform')}" target="_blank" rel="noopener noreferrer">Contact via WhatsApp</a>
           <span aria-hidden="true">·</span>
@@ -337,6 +389,20 @@ export function renderLandingPage(marketplaceHtml) {
       <main>
         ${renderLandingHero()}
         ${renderLandingMarketplace(marketplaceHtml)}
+        ${renderParentsHowItWorks()}
+        ${renderWhySala()}
+      </main>
+      ${renderLandingFooter()}
+    </div>`;
+}
+
+/** /for-teachers: everything for teachers and centres (moved off the home page). */
+export function renderTeachersPage() {
+  return `
+    <div class="landing-page">
+      ${renderLandingHeader()}
+      <main>
+        ${renderTeachersHero()}
         ${renderLandingFeatures()}
         ${renderLandingPricing()}
         ${renderLandingHowItWorks()}

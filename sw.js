@@ -27,7 +27,7 @@ const CORE_URLS = [
 ];
 
 // Public pages whose HTML we keep a copy of for offline use.
-const PUBLIC_PAGES = ['/', '/index.html', '/start-page.html', '/list-centre', '/privacy', '/terms', '/contact'];
+const PUBLIC_PAGES = ['/', '/index.html', '/start-page.html', '/list-centre', '/for-teachers', '/privacy', '/terms', '/contact'];
 
 // Same-origin static files handled network-first with a cache fallback.
 const STATIC_PREFIXES = ['/css/', '/js/', '/img/'];

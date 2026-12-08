@@ -49,6 +49,8 @@ const PUBLIC_PAGES = {
   '/index.html': 'index.html',
   '/start-page.html': 'start-page.html',
   '/list-centre': 'list-centre.html',
+  '/for-teachers': 'for-teachers.html',
+  '/for-teachers.html': 'for-teachers.html',
   '/list-centre.html': 'list-centre.html',
   '/privacy': 'privacy.html',
   '/privacy.html': 'privacy.html',
