@@ -316,9 +316,8 @@ export function renderLandingMarketplace(marketplaceHtml) {
   return `
     <section class="landing-section landing-marketplace-wrap" id="tuitions">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">For parents</p>
-        <h2>Find a teacher or tuition centre</h2>
-        <p class="landing-section-sub">Music, dance, languages, academics, coding and more. Send a free trial request without signing in, and the teacher gets back to you.</p>
+        <p class="landing-eyebrow">Teachers and centres</p>
+        <h2>Browse and send a free trial request</h2>
       </div>
       <div class="auth-marketplace" id="authMarketplace">
         ${marketplaceHtml}

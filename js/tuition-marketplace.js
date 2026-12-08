@@ -169,9 +169,8 @@ function filterListings(listings, { q = '', city = '', subject = '', category = 
 }
 
 function pagerHtml({ shown, total, filtering }) {
-  if (!total) {
-    return '<p class="tuition-pager-note empty-state">No centers match your search. Try another city or subject.</p>';
-  }
+  // The grid already says when nothing matches; no second message here.
+  if (!total) return '';
   if (shown >= total) {
     return `<p class="tuition-pager-note">Showing all <strong>${total}</strong> matching center${total === 1 ? '' : 's'}</p>`;
   }
@@ -225,13 +224,23 @@ export function renderTuitionMarketplace(rawState, options = {}) {
       <p>Search tuition centers on Tutorsala — academics, dance, art, music, sports, coding, and more.</p>
     </div>`;
 
-  return `
-    ${banner}
-    <div class="stats-grid tuition-stats">
+  if (!listings.length) {
+    return `${banner}<div class="tuition-empty">
+      <p><strong>Teachers and centres are joining now.</strong> Check back soon.</p>
+      <p>Do you teach or coach? <a href="/list-centre">List your centre free</a> and parents can find you here.</p>
+    </div>`;
+  }
+
+  // Counters help centre owners inside the app; parents on the home page don't need them.
+  const stats = publicHome ? '' : `<div class="stats-grid tuition-stats">
       <div class="stat-card"><div class="label">Centers on platform</div><div class="value">${esc(listings.length)}</div></div>
       <div class="stat-card"><div class="label">Categories</div><div class="value">${categoryCount || TUITION_CATEGORIES.length}</div></div>
       <div class="stat-card"><div class="label">Cities</div><div class="value">${esc(cities.length)}</div></div>
-    </div>
+    </div>`;
+
+  return `
+    ${banner}
+    ${stats}
     ${renderCategoryChips('')}
     <div class="tuition-search-panel">
       <label class="tuition-search-label" for="tuitionSearch">Refine your search</label>
