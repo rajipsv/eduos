@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   'POST /api/auth/reset-password',
   'GET /api/public/centers',
   'POST /api/public/centers/:id/inquiries',
+  'GET /api/public/centre-page/:slug', // public centre pages (/c/<slug>), public listing fields only
   'POST /api/leads', // demo requests from start-page.html
   'GET /api/cron/purge-closed-centers', // Vercel cron: needs CRON_SECRET (checked below)
 ]);

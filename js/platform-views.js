@@ -102,7 +102,7 @@ function inboundStageOptions(selected) {
 function listingActionHtml(lead) {
   if (lead.kind !== 'listing') return '';
   if (lead.listedSlug) {
-    const url = `${window.location.origin}/?centre=${encodeURIComponent(lead.listedSlug)}#tuitions`;
+    const url = `${window.location.origin}/c/${encodeURIComponent(lead.listedSlug)}`;
     return `<span class="badge badge-green">Listed</span> <a href="${esc(url)}" target="_blank" rel="noopener">View page</a><br>`;
   }
   return `<button type="button" class="btn btn-sm btn-primary" data-approve-listing="${esc(lead.id)}">Approve listing</button><br>`;

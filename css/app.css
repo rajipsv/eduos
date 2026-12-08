@@ -2741,3 +2741,35 @@ a.landing-nav-link { text-decoration: none; display: inline-flex; align-items: c
 .landing-why-teachers { background: var(--primary-soft); border-color: transparent; }
 .landing-why-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--text-muted); }
 .landing-why-list strong { color: var(--text); }
+
+/* Public centre pages (/c/<slug>) */
+.centre-page-body { background: var(--bg); }
+.centre-page { max-width: 1120px; margin: 0 auto; padding: 24px 24px 56px; }
+.centre-crumbs { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px; }
+.centre-crumbs a { color: var(--primary); }
+.centre-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
+.centre-main, .centre-form { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; }
+.centre-name { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); margin: 4px 0 8px; line-height: 1.15; }
+.centre-tagline { color: var(--text-muted); font-size: 1.02rem; margin: 0 0 18px; }
+.centre-h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 22px 0 10px; }
+.centre-subjects { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.centre-subjects li { background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 0.9rem; }
+.centre-details { margin: 0; display: grid; gap: 10px; }
+.centre-details div { display: grid; grid-template-columns: 170px 1fr; gap: 12px; }
+.centre-details dt { color: var(--text-muted); font-size: 0.9rem; }
+.centre-details dd { margin: 0; font-weight: 500; }
+.centre-share { margin-top: 20px; font-size: 0.9rem; }
+.centre-share a { color: var(--primary); }
+.centre-side { position: sticky; top: 16px; }
+.centre-form { display: flex; flex-direction: column; gap: 12px; }
+.centre-form .centre-h2 { margin-top: 0; }
+.centre-form-note { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+.centre-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.centre-form input, .centre-form textarea { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #ffffff; color: var(--text); }
+.centre-form input:focus, .centre-form textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 114, 117, 0.15); }
+.centre-form .btn { width: 100%; justify-content: center; }
+.centre-form-error { margin: 0; color: var(--danger); font-size: 0.9rem; }
+.centre-form-ok { margin: 0; color: var(--primary); }
+.centre-teach { margin-top: 28px; text-align: center; color: var(--text-muted); }
+.centre-teach a { color: var(--primary); font-weight: 600; }
+@media (max-width: 800px) { .centre-grid { grid-template-columns: 1fr; } .centre-side { position: static; } .centre-details div { grid-template-columns: 1fr; gap: 2px; } }

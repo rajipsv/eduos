@@ -28,6 +28,7 @@ import {
   handlePurgeCron,
 } from './services/center-account.js';
 import { approveListing } from './services/listings.js';
+import { handleCentrePage } from './services/centre-page.js';
 
 /** Signed-in routes: fn(user, req, ...params) returns { status, body }. */
 function signedIn(fn) {
@@ -78,6 +79,8 @@ export const ROUTES = [
     res.status(result.status).json(result.body);
   }],
   ['POST', '/api/public/centers/:id/inquiries', createInquiry],
+  // Public centre page (tutorsala.com/c/<slug> is rewritten here). HTML, not JSON.
+  ['GET', '/api/public/centre-page/:slug', handleCentrePage],
 
   ['POST', '/api/leads', handleCreateInboundLead],
   ['GET', '/api/leads', handleListInboundLeads],

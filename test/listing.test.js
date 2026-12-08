@@ -62,3 +62,30 @@ test('a listing becomes a public, login-free centre with no private contact deta
   assert.equal(c.email, undefined);
   assert.equal(c.listingLeadId, lead.id);
 });
+
+// Public centre pages (server/services/centre-page.js).
+import { renderCentrePage, pageTitle } from '../server/services/centre-page.js';
+
+const publicCentre = {
+  id: 'center_x', slug: 'swara-music-school', name: 'Swara Music School', city: 'Hyderabad',
+  publicSubjects: ['Carnatic vocal', 'veena'], publicTagline: 'Online and in-person classes',
+  mode: 'both', languages: 'Telugu, English', ages: '5-12', slots: 'Sat mornings',
+  sampleLink: 'https://instagram.com/p/abc', reviewCount: 0, phone: '9999999999',
+};
+
+test('a centre page has a Google-friendly title, canonical link and share preview', () => {
+  assert.equal(pageTitle(publicCentre), 'Swara Music School – Carnatic vocal, veena classes – in Hyderabad | Tutor Śālā');
+  const html = renderCentrePage(publicCentre);
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.tutorsala\.com\/c\/swara-music-school">/);
+  assert.match(html, /<meta property="og:title" content="Swara Music School/);
+  assert.match(html, /Request a free trial/);
+  assert.match(html, /New on Tutor Śālā/);
+  assert.match(html, /href="\/list-centre"/);
+});
+
+test('a centre page never shows the phone number and escapes what teachers typed', () => {
+  const html = renderCentrePage({ ...publicCentre, name: 'A <script>alert(1)</script> Academy', sampleLink: 'javascript:alert(1)' });
+  assert.doesNotMatch(html, /9999999999/);
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.doesNotMatch(html, /javascript:alert/);
+});

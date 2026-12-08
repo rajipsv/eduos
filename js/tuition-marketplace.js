@@ -109,7 +109,7 @@ function ratingText(listing) {
 
 /** The link a center shares: opens the home page with its details shown. */
 export function centerShareUrl(listing, origin = window.location.origin) {
-  return `${origin}/?centre=${encodeURIComponent(listing.slug || listing.id)}#tuitions`;
+  return `${origin}/c/${encodeURIComponent(listing.slug || listing.id)}`;
 }
 
 function tuitionCard(listing, rawState) {
@@ -130,7 +130,10 @@ function tuitionCard(listing, rawState) {
       <p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(listing.tagline)}</p>
       <p style="font-size:0.78rem;color:var(--text-muted)">${subjectLine}</p>
       ${listing.listingOnly ? '' : `<div class="meta" style="margin-top:8px">${esc(listing.batches)} batch(es) · ${esc(listing.teachers)} teacher(s)</div>`}
-      <button class="btn btn-sm btn-primary" style="margin-top:10px" data-action="tuition-view" data-id="${esc(listing.id)}">View details</button>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" data-action="tuition-view" data-id="${esc(listing.id)}">View details</button>
+        ${listing.slug ? `<a class="btn btn-sm btn-secondary" href="/c/${encodeURIComponent(listing.slug)}">Open page</a>` : ''}
+      </div>
     </div>`;
 }
 

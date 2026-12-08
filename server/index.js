@@ -43,6 +43,9 @@ const route = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(ne
 
 app.all(/^\/api(\/|$)/, route((req, res) => handleApi(req, res, req.path)));
 
+// Public centre pages: /c/<slug> is served by the API's page renderer (as on Vercel).
+app.get('/c/:slug', route((req, res) => handleApi(req, res, `/api/public/centre-page/${encodeURIComponent(req.params.slug)}`)));
+
 // Only public files are served. Server code, scripts, docs and config stay private.
 const PUBLIC_PAGES = {
   '/': 'index.html',

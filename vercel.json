@@ -13,6 +13,7 @@
     { "source": "/contact", "destination": "/contact.html" },
     { "source": "/list-centre", "destination": "/list-centre.html" },
     { "source": "/for-teachers", "destination": "/for-teachers.html" },
+    { "source": "/c/:slug", "destination": "/api/index?__path=public/centre-page/:slug" },
     {
       "source": "/api/:path*",
       "destination": "/api/index?__path=:path*"
