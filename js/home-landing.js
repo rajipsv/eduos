@@ -218,10 +218,10 @@ export function renderParentsHowItWorks() {
 
 export function renderWhySala() {
   return `
-    <section class="landing-section" id="why">
+    <section class="landing-section landing-why-top" id="top">
       <div class="landing-section-head">
         <p class="landing-eyebrow">Why Tutor Śālā</p>
-        <h2>One place for families and the teachers they trust</h2>
+        <h1 class="landing-headline">One place for families and the teachers they trust</h1>
       </div>
       <div class="landing-why">
         <article class="landing-why-half">
@@ -384,7 +384,6 @@ export function renderLandingPage(marketplaceHtml) {
     <div class="landing-page">
       ${renderLandingHeader()}
       <main>
-        ${renderLandingHero()}
         ${renderWhySala()}
         ${renderLandingMarketplace(marketplaceHtml)}
         ${renderParentsHowItWorks()}

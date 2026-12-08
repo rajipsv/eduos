@@ -7,7 +7,7 @@ import { buildIndexHtml, buildTeachersHtml, INDEX_PATH, TEACHERS_PATH } from '..
 const html = readFileSync(INDEX_PATH, 'utf8');
 
 test('index.html contains the landing page before any script runs', () => {
-  assert.match(html, /<h1 class="landing-headline">Find the right teacher for your child/);
+  assert.match(html, /<h1 class="landing-headline">One place for families and the teachers they trust/);
   assert.match(html, /Are you a teacher, coach or centre\?/);
   assert.match(html, /href="\/for-teachers"/);
   assert.match(html, /href="\/list-centre"/);

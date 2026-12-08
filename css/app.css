@@ -2737,6 +2737,8 @@ a.landing-nav-link { text-decoration: none; display: inline-flex; align-items: c
 .landing-hero-chips .landing-door-chip { color: var(--primary); border-color: var(--border); background: var(--surface); }
 .landing-hero-chips .landing-door-chip:hover, .landing-hero-chips .landing-door-chip:focus-visible { background: var(--primary-soft); }
 .landing-hero-actions-center { justify-content: center; }
+.landing-why-top { padding-top: 48px; }
+.landing-why-top .landing-headline { font-size: clamp(1.9rem, 4.2vw, 2.8rem); }
 .landing-why { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
 .landing-why-half { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .landing-why-half h3 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; }
