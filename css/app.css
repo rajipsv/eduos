@@ -2685,17 +2685,13 @@ tr.invoice-reported { background: color-mix(in srgb, var(--accent, #e67700) 6%, 
 /* Free pilot steps: the badge sits above the title instead of over it */
 #pricing .landing-pricing-badge { position: static; display: inline-block; width: fit-content; align-self: flex-start; margin-bottom: 12px; transform: none; }
 
-/* Dark Ink header ribbon (landing) */
-.landing-header { background: var(--ink); border-bottom: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: none; }
-.landing-header .landing-logo-text strong { color: #ffffff; }
-.landing-header .landing-logo-text small { color: #94a3b8; }
-.landing-header .landing-nav-link { background: transparent; border-color: transparent; color: #cbd5e1; }
-.landing-header .landing-nav-link:hover,
-.landing-header .landing-nav-link:focus-visible { color: #ffffff; background: rgba(255, 255, 255, 0.08); border-color: transparent; }
-.landing-header .landing-header-cta .btn-primary { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); }
-.landing-header .landing-header-cta .btn-primary:hover { background: rgba(255, 255, 255, 0.1); }
-.landing-header .landing-header-cta .btn-ghost { color: #e2e8f0; }
-.landing-header .landing-logo .brand-icon { background: transparent; }
+/* Light header, like most marketplaces: dark name, hall logo on its ink tile */
+.landing-header { background: #ffffff; border-bottom: 1px solid var(--border); backdrop-filter: none; }
+.landing-header .landing-logo-text strong { color: var(--ink); }
+.landing-header .landing-logo-text small { color: var(--text-muted); }
+.landing-logo .brand-icon { background: var(--ink); border-radius: 10px; }
+.landing-header .landing-header-cta .btn-primary { background: #ffffff; color: var(--ink); border: 1px solid var(--border); }
+.landing-header .landing-header-cta .btn-primary:hover { background: var(--surface-2); }
 
 .tuition-empty { max-width: 640px; margin: 0 auto; padding: 28px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; line-height: 1.6; }
 .tuition-empty p { margin: 0 0 6px; }
