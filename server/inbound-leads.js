@@ -131,6 +131,7 @@ export function validateListingBody(body) {
   const fee = cleanText(body.fee, 120);
   const sampleLink = cleanText(body.sample_link, 300);
   const consent = body.consent === true || body.consent === 'on' || body.consent === 'yes';
+  const teachesAbroad = body.abroad === true || body.abroad === 'on' || body.abroad === 'yes';
 
   const missing = [];
   if (!centerName) missing.push('center_name');
@@ -169,6 +170,7 @@ export function validateListingBody(body) {
       slots: slots || null,
       fee: fee || null,
       sampleLink: sampleLink || null,
+      teachesAbroad,
       consentAt: now,
       utm: buildUtm(body),
       activities: [{ id: uid('act'), type: 'inquiry', note: 'Submitted free listing form', at: now }],

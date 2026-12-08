@@ -132,7 +132,7 @@ function renderListingInquiries(items) {
 
 // A free-listing row shows what the centre teaches instead of a demo pain point.
 function listingSummary(lead) {
-  return [lead.subjects, lead.mode, lead.languages, lead.slots && `Slots: ${lead.slots}`, lead.fee && `Fee: ${lead.fee}`, lead.sampleLink]
+  return [lead.subjects, lead.mode, lead.languages, lead.slots && `Slots: ${lead.slots}`, lead.fee && `Fee: ${lead.fee}`, lead.teachesAbroad && 'Teaches abroad', lead.sampleLink]
     .filter(Boolean)
     .join(' · ');
 }

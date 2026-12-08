@@ -62,6 +62,7 @@ export function listingToCenter(lead, { id, slug, now }) {
     ages: lead.ages || null,
     slots: lead.slots || null,
     sampleLink: lead.sampleLink || null,
+    teachesAbroad: Boolean(lead.teachesAbroad),
   };
 }
 

@@ -89,3 +89,13 @@ test('a centre page never shows the phone number and escapes what teachers typed
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.doesNotMatch(html, /javascript:alert/);
 });
+
+test('the "teaches abroad" answer is kept and shown on the public page', () => {
+  const { lead } = validateListingBody({ ...good, abroad: 'on' });
+  assert.equal(lead.teachesAbroad, true);
+  assert.equal(validateListingBody(good).lead.teachesAbroad, false);
+  const c = listingToCenter(lead, { id: 'center_y', slug: 'swara', now: '2026-12-08T10:00:00Z' });
+  assert.equal(c.teachesAbroad, true);
+  assert.match(renderCentrePage({ ...publicCentre, teachesAbroad: true }), /Teaches students abroad/);
+  assert.doesNotMatch(renderCentrePage(publicCentre), /Teaches students abroad/);
+});

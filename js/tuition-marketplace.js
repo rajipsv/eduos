@@ -126,7 +126,7 @@ function tuitionCard(listing, rawState) {
     ].join(' ').toLowerCase()}">
       <div class="meta">${esc(listing.city || '—')} · ${esc(ratingText(listing))}</div>
       <h4>${esc(listing.name)}${enrolledBadge(listing.id, rawState)}</h4>
-      <div class="tuition-card-cats">${catBadges}</div>
+      <div class="tuition-card-cats">${catBadges}${listing.teachesAbroad ? '<span class="badge badge-green" style="margin-left:6px">Teaches abroad</span>' : ''}</div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(listing.tagline)}</p>
       <p style="font-size:0.78rem;color:var(--text-muted)">${subjectLine}</p>
       ${listing.listingOnly ? '' : `<div class="meta" style="margin-top:8px">${esc(listing.batches)} batch(es) · ${esc(listing.teachers)} teacher(s)</div>`}

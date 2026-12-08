@@ -23,6 +23,7 @@ const LISTING_FIELDS = [
   'ages',
   'slots',
   'sampleLink',
+  'teachesAbroad',
 ];
 
 /**

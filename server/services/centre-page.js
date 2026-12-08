@@ -49,6 +49,7 @@ export function renderCentrePage(c) {
     c.languages && ['Languages', c.languages],
     c.ages && ['Ages', c.ages],
     c.slots && ['Free slots (India time)', c.slots],
+    c.teachesAbroad && ['Students abroad', 'Teaches online for families outside India (US and other time zones)'],
   ].filter(Boolean);
   const share = `https://wa.me/?text=${encodeURIComponent(`${c.name} on Tutor Śālā: ${url}`)}`;
 
@@ -94,6 +95,7 @@ export function renderCentrePage(c) {
       <p class="landing-eyebrow">${esc(c.city || '')}${c.city ? ' · ' : ''}${rating}</p>
       <h1 class="centre-name">${esc(c.name)}</h1>
       ${c.publicTagline ? `<p class="centre-tagline">${esc(c.publicTagline)}</p>` : ''}
+      ${c.teachesAbroad ? '<p><span class="centre-badge">Teaches students abroad</span></p>' : ''}
       ${subjects ? `<h2 class="centre-h2">What they teach</h2><ul class="centre-subjects">${subjects}</ul>` : ''}
       ${details.length ? `<h2 class="centre-h2">Details</h2><dl class="centre-details">${details.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
       ${sample ? `<p><a class="btn btn-secondary" href="${esc(sample)}" target="_blank" rel="noopener noreferrer nofollow">Watch a sample class</a></p>` : ''}
