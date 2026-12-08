@@ -54,7 +54,8 @@ export function enrichCenterListing(center, rawState) {
     subjects,
     categories,
     tagline: center.publicTagline || `Expert tutoring in ${center.city || 'your city'}`,
-    rating: center.rating ?? 4.5,
+    // No made-up rating: a center without reviews shows as new.
+    rating: center.reviewCount ? center.rating ?? null : null,
     reviewCount: center.reviewCount ?? 0,
   };
 }
@@ -101,6 +102,16 @@ function enrolledBadge(centerId, rawState) {
   return '<span class="badge badge-green" style="margin-left:6px">Your center</span>';
 }
 
+/** "★ 4.6 (12 reviews)" only when there are real reviews, else "New on Tutor Śālā". */
+function ratingText(listing) {
+  return listing.rating && listing.reviewCount ? `★ ${listing.rating} (${listing.reviewCount} reviews)` : 'New on Tutor Śālā';
+}
+
+/** The link a center shares: opens the home page with its details shown. */
+export function centerShareUrl(listing, origin = window.location.origin) {
+  return `${origin}/?centre=${encodeURIComponent(listing.slug || listing.id)}#tuitions`;
+}
+
 function tuitionCard(listing, rawState) {
   const subjectLine = listing.subjects.length
     ? listing.subjects.slice(0, 4).join(', ')
@@ -113,12 +124,12 @@ function tuitionCard(listing, rawState) {
       ...listing.subjects,
       ...(listing.categories || []).map(getCategoryLabel),
     ].join(' ').toLowerCase()}">
-      <div class="meta">${esc(listing.city || '—')} · ★ ${esc(listing.rating)} (${esc(listing.reviewCount)} reviews)</div>
+      <div class="meta">${esc(listing.city || '—')} · ${esc(ratingText(listing))}</div>
       <h4>${esc(listing.name)}${enrolledBadge(listing.id, rawState)}</h4>
       <div class="tuition-card-cats">${catBadges}</div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin:8px 0">${esc(listing.tagline)}</p>
       <p style="font-size:0.78rem;color:var(--text-muted)">${subjectLine}</p>
-      <div class="meta" style="margin-top:8px">${esc(listing.batches)} batch(es) · ${esc(listing.teachers)} teacher(s)</div>
+      ${listing.listingOnly ? '' : `<div class="meta" style="margin-top:8px">${esc(listing.batches)} batch(es) · ${esc(listing.teachers)} teacher(s)</div>`}
       <button class="btn btn-sm btn-primary" style="margin-top:10px" data-action="tuition-view" data-id="${esc(listing.id)}">View details</button>
     </div>`;
 }
@@ -356,6 +367,18 @@ function inquiryBlockHtml(listing, rawState) {
   return guestInquiryFormHtml(listing);
 }
 
+/** Teaching details a free listing gave: languages, ages, slots and a sample class. */
+function listingDetailsHtml(listing) {
+  const safe = /^https:\/\//i.test(listing.sampleLink || '') ? listing.sampleLink : '';
+  const rows = [
+    listing.languages && `<strong>Languages:</strong> ${esc(listing.languages)}`,
+    listing.ages && `<strong>Ages:</strong> ${esc(listing.ages)}`,
+    listing.slots && `<strong>Free slots (India time):</strong> ${esc(listing.slots)}`,
+    safe && `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer nofollow">Watch a sample class</a>`,
+  ].filter(Boolean);
+  return rows.length ? `<p style="font-size:0.84rem;margin-top:8px;line-height:1.7">${rows.join('<br>')}</p>` : '';
+}
+
 function centerDetailHtml(listing, rawState) {
   const subjects = listing.subjects.length
     ? listing.subjects.map((s) => `<span class="badge badge-gray" style="margin:0 6px 6px 0">${s}</span>`).join('')
@@ -372,15 +395,16 @@ function centerDetailHtml(listing, rawState) {
       </div>
       <div class="panel-body">
         <p style="font-size:0.88rem;line-height:1.7">${esc(listing.tagline)}</p>
-        <p style="font-size:0.84rem;margin-top:10px"><strong>${esc(listing.city || '—')}</strong> · ★ ${esc(listing.rating)} (${esc(listing.reviewCount)} reviews) · Joined ${esc(listing.createdAt || '—')}</p>
+        <p style="font-size:0.84rem;margin-top:10px"><strong>${esc(listing.city || '—')}</strong> · ${esc(ratingText(listing))} · Joined ${esc(listing.createdAt || '—')}</p>
+        ${listingDetailsHtml(listing)}
         ${listing.phone ? `<p style="font-size:0.84rem;margin-top:6px"><strong>Phone:</strong> ${esc(listing.phone)}</p>` : ''}
         ${categories ? `<div style="margin-top:12px">${categories}</div>` : ''}
         <div style="margin-top:12px"><strong style="font-size:0.82rem">Programs:</strong><br>${subjects}</div>
-        <div class="stats-grid" style="margin-top:16px">
+        ${listing.listingOnly ? '' : `<div class="stats-grid" style="margin-top:16px">
           <div class="stat-card"><div class="label">Batches</div><div class="value">${esc(listing.batches)}</div></div>
           <div class="stat-card"><div class="label">Teachers</div><div class="value">${esc(listing.teachers)}</div></div>
           <div class="stat-card"><div class="label">Students</div><div class="value">${esc(listing.students)}</div></div>
-        </div>
+        </div>`}
       </div>
     </div>
     ${ourTutorsHtml(listing, rawState)}
@@ -489,6 +513,16 @@ export function bindTuitionMarketplaceEvents(ctx) {
   };
 
   refreshGrid({ resetPage: true });
+
+  // A shared link (?centre=<slug>) opens that center's details straight away.
+  const wanted = new URLSearchParams(window.location.search).get('centre');
+  if (wanted) {
+    const hit = getListedCenters(rawState).find((l) => l.slug === wanted || l.id === wanted);
+    if (hit) {
+      document.getElementById('tuitions')?.scrollIntoView({ block: 'start' });
+      openCenterModal(hit, rawState, modalCtx);
+    }
+  }
 
   const search = document.getElementById('tuitionSearch');
   const cityFilter = document.getElementById('tuitionCityFilter');

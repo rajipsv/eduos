@@ -40,3 +40,25 @@ test('bad mode, phone, email or link are rejected', () => {
 test('the hidden spam field is ignored quietly', () => {
   assert.equal(validateListingBody({ ...good, website: 'spam.example' }).honeypot, true);
 });
+
+// Approving a listing: the public centre it becomes (server/services/listings.js).
+import { listingToCenter, slugify } from '../server/services/listings.js';
+
+test('slugs are simple, readable and never empty', () => {
+  assert.equal(slugify('Swara Music School'), 'swara-music-school');
+  assert.equal(slugify('Śrī Nāda Kalā'), 'sri-nada-kala');
+  assert.equal(slugify('!!!'), 'centre');
+});
+
+test('a listing becomes a public, login-free centre with no private contact details', () => {
+  const { lead } = validateListingBody({ ...good, languages: 'Telugu, English', ages: '5-12', email: 'l@example.com' });
+  const c = listingToCenter(lead, { id: 'center_x', slug: 'swara-music-school', now: '2026-12-07T10:00:00Z' });
+  assert.equal(c.plan, 'listing');
+  assert.equal(c.listingOnly, true);
+  assert.equal(c.ownerUserId, null);
+  assert.deepEqual(c.publicSubjects, ['Carnatic vocal', 'veena']);
+  assert.match(c.publicTagline, /Online and in-person classes · Teaches in Telugu, English · Ages 5-12/);
+  assert.equal(c.phone, undefined);
+  assert.equal(c.email, undefined);
+  assert.equal(c.listingLeadId, lead.id);
+});

@@ -16,6 +16,13 @@ const LISTING_FIELDS = [
   'listingEnabled',
   'phone',
   'createdAt',
+  // Listing-only centers (free listings, no account): public teaching details. Never phone or email.
+  'listingOnly',
+  'mode',
+  'languages',
+  'ages',
+  'slots',
+  'sampleLink',
 ];
 
 /**

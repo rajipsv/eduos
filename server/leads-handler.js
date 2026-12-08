@@ -7,6 +7,7 @@ import {
   validateInboundLeadBody,
   validateListingBody,
 } from './inbound-leads.js';
+import { listListingInquiries } from './services/listings.js';
 
 function clientIp(req) {
   const forwarded = req.headers['x-forwarded-for'];
@@ -66,8 +67,8 @@ export async function handleListInboundLeads(req, res) {
     if (!auth.ok) return;
     if (!process.env.DATABASE_URL) return res.status(503).json({ error: 'database_not_configured' });
 
-    const leads = await listInboundLeads();
-    return res.status(200).json({ ok: true, leads });
+    const [leads, listingInquiries] = await Promise.all([listInboundLeads(), listListingInquiries()]);
+    return res.status(200).json({ ok: true, leads, listingInquiries });
   } catch (err) {
     console.error('GET /api/leads failed:', err);
     return res.status(500).json({ error: 'server_error' });

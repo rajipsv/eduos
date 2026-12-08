@@ -27,6 +27,7 @@ import {
   purgeCenter,
   handlePurgeCron,
 } from './services/center-account.js';
+import { approveListing } from './services/listings.js';
 
 /** Signed-in routes: fn(user, req, ...params) returns { status, body }. */
 function signedIn(fn) {
@@ -81,6 +82,7 @@ export const ROUTES = [
   ['POST', '/api/leads', handleCreateInboundLead],
   ['GET', '/api/leads', handleListInboundLeads],
   ['PATCH', '/api/leads', handleUpdateInboundLead],
+  ['POST', '/api/leads/:id/approve-listing', signedIn(approveListing)],
 ];
 
 function match(pattern, pathname) {

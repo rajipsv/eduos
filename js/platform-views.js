@@ -98,6 +98,38 @@ function inboundStageOptions(selected) {
   return stages.map(([id, label]) => `<option value="${id}"${selected === id ? ' selected' : ''}>${label}</option>`).join('');
 }
 
+// Listing rows: an Approve button until published, then the centre's public link.
+function listingActionHtml(lead) {
+  if (lead.kind !== 'listing') return '';
+  if (lead.listedSlug) {
+    const url = `${window.location.origin}/?centre=${encodeURIComponent(lead.listedSlug)}#tuitions`;
+    return `<span class="badge badge-green">Listed</span> <a href="${esc(url)}" target="_blank" rel="noopener">View page</a><br>`;
+  }
+  return `<button type="button" class="btn btn-sm btn-primary" data-approve-listing="${esc(lead.id)}">Approve listing</button><br>`;
+}
+
+// Parent trial requests for listing-only centres: forward each to the teacher on WhatsApp.
+function renderListingInquiries(items) {
+  if (!items.length) return '';
+  const digits = (p) => String(p || '').replace(/\D/g, '');
+  return `<h3 style="margin:0 0 10px">Trial requests for listed centres</h3>
+    <div class="table-wrap" style="margin-bottom:20px"><table>
+    <thead><tr><th>When</th><th>Centre</th><th>Parent</th><th>Message</th><th></th></tr></thead>
+    <tbody>${items.map((q) => {
+      const text = `Hi ${q.teacherFirstName || ''}, a parent asked about classes at ${q.centerName} through Tutor Śālā.\n`
+        + `Parent: ${q.parentName}${q.childName ? ` (child: ${q.childName})` : ''}\n`
+        + `${q.parentPhone ? `Phone: ${q.parentPhone}\n` : ''}${q.parentEmail ? `Email: ${q.parentEmail}\n` : ''}${q.message ? `Message: ${q.message}` : ''}`;
+      const forward = q.teacherPhone ? `https://wa.me/${digits(q.teacherPhone)}?text=${encodeURIComponent(text)}` : '';
+      return `<tr>
+        <td><small>${esc((q.createdAt || '').slice(0, 10))}</small></td>
+        <td>${esc(q.centerName)}</td>
+        <td><strong>${esc(q.parentName || '')}</strong>${q.childName ? `<br><small>Child: ${esc(q.childName)}</small>` : ''}<br><small>${esc(q.parentPhone || q.parentEmail || '')}</small></td>
+        <td style="max-width:260px;white-space:pre-wrap">${esc(q.message || '—')}</td>
+        <td>${forward ? `<a class="btn btn-sm btn-primary" href="${esc(forward)}" target="_blank" rel="noopener noreferrer">Forward to teacher</a>` : ''}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
 // A free-listing row shows what the centre teaches instead of a demo pain point.
 function listingSummary(lead) {
   return [lead.subjects, lead.mode, lead.languages, lead.slots && `Slots: ${lead.slots}`, lead.fee && `Fee: ${lead.fee}`, lead.sampleLink]
@@ -120,7 +152,7 @@ function renderInboundLeadRows(leads) {
         <td style="max-width:260px;white-space:pre-wrap">${esc(lead.kind === 'listing' ? listingSummary(lead) : lead.pain || '—')}</td>
         <td><span class="badge ${lead.kind === 'listing' ? 'badge-green' : 'badge-gray'}">${esc(lead.kind === 'listing' ? 'Free listing' : lead.source || 'Start Page')}</span></td>
         <td><select class="inbound-stage-select" data-inbound-stage="${esc(lead.id)}">${inboundStageOptions(lead.stage)}</select></td>
-        <td><a class="btn btn-sm btn-secondary" href="https://wa.me/919553371972?text=${encodeURIComponent(lead.kind === 'listing' ? `Hi ${lead.firstName}, thanks for listing ${lead.centerName} on Tutor Śālā. Here is your page link:` : `Hi ${lead.firstName}, following up on your Tutorsala demo request for ${lead.centerName}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></td>
+        <td>${listingActionHtml(lead)}<a class="btn btn-sm btn-secondary" href="https://wa.me/919553371972?text=${encodeURIComponent(lead.kind === 'listing' ? `Hi ${lead.firstName}, thanks for listing ${lead.centerName} on Tutor Śālā. Here is your page link:` : `Hi ${lead.firstName}, following up on your Tutorsala demo request for ${lead.centerName}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></td>
       </tr>`).join('')}
     </tbody></table></div>`;
 }
@@ -156,7 +188,7 @@ async function fetchInboundLeads() {
   }
   if (!res.ok) throw new Error(`Could not load leads (${res.status})`);
   const payload = await res.json();
-  return payload.leads || [];
+  return { leads: payload.leads || [], listingInquiries: payload.listingInquiries || [] };
 }
 
 export async function hydrateInboundLeadsPanels({ toast, navigate, full = false } = {}) {
@@ -165,15 +197,41 @@ export async function hydrateInboundLeadsPanels({ toast, navigate, full = false 
   if (!body) return;
 
   try {
-    const leads = await fetchInboundLeads();
-    body.innerHTML = full ? renderInboundLeadRows(leads) : renderInboundLeadCards(leads);
-    if (full) bindInboundStageHandlers({ toast });
+    const { leads, listingInquiries } = await fetchInboundLeads();
+    body.innerHTML = full
+      ? renderListingInquiries(listingInquiries) + renderInboundLeadRows(leads)
+      : renderInboundLeadCards(leads);
+    if (full) {
+      bindInboundStageHandlers({ toast });
+      bindApproveListing({ toast, navigate });
+    }
   } catch (err) {
     body.innerHTML = `<p class="empty-state">${esc(err.message)}</p>`;
     if (full && err.message.includes('platform owner')) {
       body.innerHTML += '<p class="empty-state">Local dev: log in as <code>owner@tutorsala.app</code> or disable JWT auth.</p>';
     }
   }
+}
+
+function bindApproveListing({ toast, navigate }) {
+  document.querySelectorAll('[data-approve-listing]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const res = await apiFetch(`/api/leads/${encodeURIComponent(btn.dataset.approveListing)}/approve-listing`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok && body.error !== 'already_listed') throw new Error(body.error || 'approve_failed');
+        toast?.('Listing published in Browse tuitions', 'success');
+        hydrateInboundLeadsPanels({ toast, navigate, full: true });
+      } catch {
+        btn.disabled = false;
+        toast?.('Could not publish the listing', 'error');
+      }
+    });
+  });
 }
 
 function bindInboundStageHandlers({ toast }) {
@@ -214,8 +272,8 @@ function centersTableRows(centers, rawState) {
     return `<tr data-center-row="${esc(c.name.toLowerCase())}">
       <td><strong>${esc(c.name)}</strong><br><small>${esc(c.slug || '')}</small></td>
       <td>${esc(c.city || '—')}</td>
-      <td>${esc(PLAN_LABELS[sub.plan])}</td>
-      <td>${subscriptionChip(c)}</td>
+      <td>${c.listingOnly ? 'Free listing' : esc(PLAN_LABELS[sub.plan])}</td>
+      <td>${c.listingOnly ? '<span class="badge badge-gray">No account</span>' : subscriptionChip(c)}</td>
       <td>${esc(st.teachers)}</td>
       <td>${studentsUsedHtml(st.students, sub.studentLimit)}</td>
       <td>${esc(st.leads)}</td>
