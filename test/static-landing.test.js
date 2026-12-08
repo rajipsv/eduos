@@ -7,7 +7,10 @@ import { buildIndexHtml, INDEX_PATH } from '../scripts/build-landing.mjs';
 const html = readFileSync(INDEX_PATH, 'utf8');
 
 test('index.html contains the landing page before any script runs', () => {
-  assert.match(html, /<h1 class="landing-headline">Run your entire tuition center/);
+  assert.match(html, /<h1 class="landing-headline">A hall of learning for every family and every teacher/);
+  assert.match(html, /Find a teacher for my child/);
+  assert.match(html, /I teach, coach or run a centre/);
+  assert.match(html, /href="\/list-centre"/);
   assert.match(html, /Book free demo/);
   assert.match(html, /Free 30-day pilot/);
   // Pricing is shared one-to-one, never on the public page.

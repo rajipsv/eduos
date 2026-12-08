@@ -122,6 +122,37 @@ export function buildPricingWhatsAppUrl(planName) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+// Subjects offered as quick picks in the parents' door; each matches a marketplace category.
+const DOOR_CATEGORIES = [
+  { id: 'music', label: 'Music' },
+  { id: 'dance', label: 'Dance' },
+  { id: 'languages', label: 'Languages' },
+  { id: 'academics', label: 'Academics' },
+  { id: 'coding', label: 'Coding' },
+  { id: 'art', label: 'Art' },
+];
+
+/** Parents' door: the search box and subject chips filter the marketplace below. */
+function bindLandingDoors() {
+  const goToMarketplace = () => document.getElementById('tuitions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector('[data-door-search]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = document.getElementById('doorSearch')?.value || '';
+    const box = document.getElementById('tuitionSearch');
+    if (box) {
+      box.value = q;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    goToMarketplace();
+  });
+  document.querySelectorAll('[data-door-category]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelector(`.tuition-cat-chip[data-category="${btn.dataset.doorCategory}"]`)?.click();
+      goToMarketplace();
+    });
+  });
+}
+
 export function renderLandingHeader() {
   return `
     <header class="landing-header">
@@ -134,14 +165,14 @@ export function renderLandingHeader() {
           </span>
         </a>
         <nav class="landing-nav" aria-label="Main">
-          <button type="button" class="landing-nav-link" data-scroll="features">Features</button>
+          <button type="button" class="landing-nav-link" data-scroll="tuitions">Find a teacher</button>
+          <button type="button" class="landing-nav-link" data-scroll="features">For centres</button>
           <button type="button" class="landing-nav-link" data-scroll="pricing">Free pilot</button>
           <button type="button" class="landing-nav-link" data-scroll="how-it-works">How it works</button>
-          <button type="button" class="landing-nav-link" data-scroll="tuitions">Browse tuitions</button>
         </nav>
         <div class="landing-header-cta">
           <button type="button" class="btn btn-ghost btn-sm landing-install-btn hidden" data-pwa-install>Install app</button>
-          <a class="btn btn-cta btn-sm" href="${buildStartPageUrl()}">Book free demo</a>
+          <a class="btn btn-cta btn-sm" href="/list-centre">List centre free</a>
           <button type="button" class="btn btn-primary btn-sm" data-auth-open-login>Log in</button>
         </div>
       </div>
@@ -150,39 +181,38 @@ export function renderLandingHeader() {
 
 export function renderLandingHero() {
   return `
-    <section class="landing-hero" id="top">
-      <div class="landing-hero-grid">
-        <div class="landing-hero-copy">
-          <p class="landing-eyebrow">Tuition center management software</p>
-          <h1 class="landing-headline">Run your entire tuition center<br><em>for the fee of one student.</em></h1>
-          <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
-          <p class="landing-lead">Tutor Śālā runs enquiries, batches, attendance, fees and parent updates across your whole center, so you can get back to teaching. <strong>Free 30-day pilot for a few centres, set up with you on a call.</strong></p>
-          <div class="landing-hero-actions">
-            <a class="btn btn-cta" href="${buildStartPageUrl()}">Book free demo</a>
-            <button type="button" class="btn btn-secondary" data-scroll="pricing">How the pilot works</button>
+    <section class="landing-hero landing-hero-doors" id="top">
+      <div class="landing-doors-head">
+        <h1 class="landing-headline">A hall of learning for every family and every teacher</h1>
+        <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
+      </div>
+      <div class="landing-doors">
+        <article class="landing-door landing-door-parents">
+          <p class="landing-door-eyebrow">For parents</p>
+          <h2>Find a teacher for my child</h2>
+          <p>Music, dance, languages, shlokas, academics, coding and more. Online or near you. Send a free trial request, no sign-in needed.</p>
+          <form class="landing-door-search" data-door-search role="search">
+            <label class="sr-only" for="doorSearch">What should your child learn?</label>
+            <input id="doorSearch" type="search" placeholder="Carnatic music, Kuchipudi, Telugu, Maths…" autocomplete="off">
+            <button type="submit" class="btn btn-cta">Search</button>
+          </form>
+          <div class="landing-door-chips">
+            ${DOOR_CATEGORIES.map((c) => `<button type="button" class="landing-door-chip" data-door-category="${esc(c.id)}">${esc(c.label)}</button>`).join('')}
           </div>
-          <div class="landing-stats">
-            ${LANDING_STATS.map((s) => `
-              <div class="landing-stat">
-                <span class="landing-stat-value">${esc(s.value)}</span>
-                <span class="landing-stat-label">${esc(s.label)}</span>
-              </div>`).join('')}
+        </article>
+        <article class="landing-door landing-door-teachers">
+          <p class="landing-door-eyebrow">For teachers, coaches and centres</p>
+          <h2>I teach, coach or run a centre</h2>
+          <ul class="landing-door-list">
+            <li><strong>Be found by parents:</strong> list your centre free, in 2 minutes.</li>
+            <li><strong>Your own page</strong> to share on WhatsApp and Instagram.</li>
+            <li><strong>Run your centre:</strong> enquiries, batches, attendance, fees and parent updates. Free 30-day pilot, set up with you on a call.</li>
+          </ul>
+          <div class="landing-door-actions">
+            <a class="btn btn-cta" href="/list-centre">List my centre free</a>
+            <a class="btn btn-secondary" href="${buildStartPageUrl()}">Book free pilot call</a>
           </div>
-        </div>
-        <div class="landing-hero-visual" aria-hidden="true">
-          <div class="landing-hero-card landing-hero-card-1">
-            <span class="landing-hero-card-label">Today's decisions</span>
-            <p>3 tutors absent · 12 fee follow-ups · Open Batch B for Physics</p>
-          </div>
-          <div class="landing-hero-card landing-hero-card-2">
-            <span class="landing-hero-card-label">Parent update sent</span>
-            <p>Aarav scored 92/100 on Physics test — WhatsApp ✓</p>
-          </div>
-          <div class="landing-hero-card landing-hero-card-3">
-            <span class="landing-hero-card-label">CRM pipeline</span>
-            <p>4 demos this week · 2 ready for admission</p>
-          </div>
-        </div>
+        </article>
       </div>
     </section>`;
 }
@@ -191,9 +221,9 @@ export function renderLandingFeatures() {
   return `
     <section class="landing-section" id="features">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">Platform capabilities</p>
+        <p class="landing-eyebrow">For teachers and centres</p>
         <h2>Everything your tuition center needs</h2>
-        <p class="landing-section-sub">Nine integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
+        <p class="landing-section-sub">Six integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
       </div>
       <div class="landing-features-grid">
         ${LANDING_FEATURES.map((f) => `
@@ -287,9 +317,9 @@ export function renderLandingMarketplace(marketplaceHtml) {
   return `
     <section class="landing-section landing-marketplace-wrap" id="tuitions">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">Tuition marketplace</p>
-        <h2>Find the right tuition center</h2>
-        <p class="landing-section-sub">Browse academics, dance, art, drawing, music, sports, coding, and more — send an inquiry without signing in. The center will follow up to schedule a demo and enrollment.</p>
+        <p class="landing-eyebrow">For parents</p>
+        <h2>Find a teacher or tuition centre</h2>
+        <p class="landing-section-sub">Music, dance, languages, academics, coding and more. Send a free trial request without signing in, and the teacher gets back to you.</p>
       </div>
       <div class="auth-marketplace" id="authMarketplace">
         ${marketplaceHtml}
@@ -308,10 +338,10 @@ export function renderLandingPage(marketplaceHtml) {
       ${renderLandingHeader()}
       <main>
         ${renderLandingHero()}
+        ${renderLandingMarketplace(marketplaceHtml)}
         ${renderLandingFeatures()}
         ${renderLandingPricing()}
         ${renderLandingHowItWorks()}
-        ${renderLandingMarketplace(marketplaceHtml)}
       </main>
       ${renderLandingFooter()}
     </div>`;
@@ -320,6 +350,7 @@ export function renderLandingPage(marketplaceHtml) {
 export const STATIC_MARKETPLACE_PLACEHOLDER = '<p class="landing-section-sub">Loading tuition centers…</p>';
 
 export function bindLandingScroll() {
+  bindLandingDoors();
   document.querySelectorAll('[data-scroll]').forEach((el) => {
     el.addEventListener('click', (e) => {
       const target = el.dataset.scroll;

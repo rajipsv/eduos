@@ -77,69 +77,71 @@
           </span>
         </a>
         <nav class="landing-nav" aria-label="Main">
-          <button type="button" class="landing-nav-link" data-scroll="features">Features</button>
+          <button type="button" class="landing-nav-link" data-scroll="tuitions">Find a teacher</button>
+          <button type="button" class="landing-nav-link" data-scroll="features">For centres</button>
           <button type="button" class="landing-nav-link" data-scroll="pricing">Free pilot</button>
           <button type="button" class="landing-nav-link" data-scroll="how-it-works">How it works</button>
-          <button type="button" class="landing-nav-link" data-scroll="tuitions">Browse tuitions</button>
         </nav>
         <div class="landing-header-cta">
           <button type="button" class="btn btn-ghost btn-sm landing-install-btn hidden" data-pwa-install>Install app</button>
-          <a class="btn btn-cta btn-sm" href="/start-page.html">Book free demo</a>
+          <a class="btn btn-cta btn-sm" href="/list-centre">List centre free</a>
           <button type="button" class="btn btn-primary btn-sm" data-auth-open-login>Log in</button>
         </div>
       </div>
     </header>
       <main>
         
-    <section class="landing-hero" id="top">
-      <div class="landing-hero-grid">
-        <div class="landing-hero-copy">
-          <p class="landing-eyebrow">Tuition center management software</p>
-          <h1 class="landing-headline">Run your entire tuition center<br><em>for the fee of one student.</em></h1>
-          <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
-          <p class="landing-lead">Tutor Śālā runs enquiries, batches, attendance, fees and parent updates across your whole center, so you can get back to teaching. <strong>Free 30-day pilot for a few centres, set up with you on a call.</strong></p>
-          <div class="landing-hero-actions">
-            <a class="btn btn-cta" href="/start-page.html">Book free demo</a>
-            <button type="button" class="btn btn-secondary" data-scroll="pricing">How the pilot works</button>
+    <section class="landing-hero landing-hero-doors" id="top">
+      <div class="landing-doors-head">
+        <h1 class="landing-headline">A hall of learning for every family and every teacher</h1>
+        <p class="landing-meaning"><strong>Śālā (शाला)</strong>: Sanskrit for a hall of learning.</p>
+      </div>
+      <div class="landing-doors">
+        <article class="landing-door landing-door-parents">
+          <p class="landing-door-eyebrow">For parents</p>
+          <h2>Find a teacher for my child</h2>
+          <p>Music, dance, languages, shlokas, academics, coding and more. Online or near you. Send a free trial request, no sign-in needed.</p>
+          <form class="landing-door-search" data-door-search role="search">
+            <label class="sr-only" for="doorSearch">What should your child learn?</label>
+            <input id="doorSearch" type="search" placeholder="Carnatic music, Kuchipudi, Telugu, Maths…" autocomplete="off">
+            <button type="submit" class="btn btn-cta">Search</button>
+          </form>
+          <div class="landing-door-chips">
+            <button type="button" class="landing-door-chip" data-door-category="music">Music</button><button type="button" class="landing-door-chip" data-door-category="dance">Dance</button><button type="button" class="landing-door-chip" data-door-category="languages">Languages</button><button type="button" class="landing-door-chip" data-door-category="academics">Academics</button><button type="button" class="landing-door-chip" data-door-category="coding">Coding</button><button type="button" class="landing-door-chip" data-door-category="art">Art</button>
           </div>
-          <div class="landing-stats">
-            
-              <div class="landing-stat">
-                <span class="landing-stat-value">6</span>
-                <span class="landing-stat-label">Platform pillars</span>
-              </div>
-              <div class="landing-stat">
-                <span class="landing-stat-value">4</span>
-                <span class="landing-stat-label">Role-based portals</span>
-              </div>
-              <div class="landing-stat">
-                <span class="landing-stat-value">1</span>
-                <span class="landing-stat-label">Ops platform — not an LMS</span>
-              </div>
+        </article>
+        <article class="landing-door landing-door-teachers">
+          <p class="landing-door-eyebrow">For teachers, coaches and centres</p>
+          <h2>I teach, coach or run a centre</h2>
+          <ul class="landing-door-list">
+            <li><strong>Be found by parents:</strong> list your centre free, in 2 minutes.</li>
+            <li><strong>Your own page</strong> to share on WhatsApp and Instagram.</li>
+            <li><strong>Run your centre:</strong> enquiries, batches, attendance, fees and parent updates. Free 30-day pilot, set up with you on a call.</li>
+          </ul>
+          <div class="landing-door-actions">
+            <a class="btn btn-cta" href="/list-centre">List my centre free</a>
+            <a class="btn btn-secondary" href="/start-page.html">Book free pilot call</a>
           </div>
-        </div>
-        <div class="landing-hero-visual" aria-hidden="true">
-          <div class="landing-hero-card landing-hero-card-1">
-            <span class="landing-hero-card-label">Today's decisions</span>
-            <p>3 tutors absent · 12 fee follow-ups · Open Batch B for Physics</p>
-          </div>
-          <div class="landing-hero-card landing-hero-card-2">
-            <span class="landing-hero-card-label">Parent update sent</span>
-            <p>Aarav scored 92/100 on Physics test — WhatsApp ✓</p>
-          </div>
-          <div class="landing-hero-card landing-hero-card-3">
-            <span class="landing-hero-card-label">CRM pipeline</span>
-            <p>4 demos this week · 2 ready for admission</p>
-          </div>
-        </div>
+        </article>
+      </div>
+    </section>
+        
+    <section class="landing-section landing-marketplace-wrap" id="tuitions">
+      <div class="landing-section-head">
+        <p class="landing-eyebrow">For parents</p>
+        <h2>Find a teacher or tuition centre</h2>
+        <p class="landing-section-sub">Music, dance, languages, academics, coding and more. Send a free trial request without signing in, and the teacher gets back to you.</p>
+      </div>
+      <div class="auth-marketplace" id="authMarketplace">
+        <p class="landing-section-sub">Loading tuition centers…</p>
       </div>
     </section>
         
     <section class="landing-section" id="features">
       <div class="landing-section-head">
-        <p class="landing-eyebrow">Platform capabilities</p>
+        <p class="landing-eyebrow">For teachers and centres</p>
         <h2>Everything your tuition center needs</h2>
-        <p class="landing-section-sub">Nine integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
+        <p class="landing-section-sub">Six integrated pillars — from first inquiry to parent satisfaction. Teaching stays on Zoom or Meet; Tutor Śālā runs the business around it.</p>
       </div>
       <div class="landing-features-grid">
         
@@ -234,17 +236,6 @@
             <h3>Month 1: you see the whole center</h3>
             <p>Fees due and paid, new enquiries, and which students need attention, without chasing anyone on the phone.</p>
           </article>
-      </div>
-    </section>
-        
-    <section class="landing-section landing-marketplace-wrap" id="tuitions">
-      <div class="landing-section-head">
-        <p class="landing-eyebrow">Tuition marketplace</p>
-        <h2>Find the right tuition center</h2>
-        <p class="landing-section-sub">Browse academics, dance, art, drawing, music, sports, coding, and more — send an inquiry without signing in. The center will follow up to schedule a demo and enrollment.</p>
-      </div>
-      <div class="auth-marketplace" id="authMarketplace">
-        <p class="landing-section-sub">Loading tuition centers…</p>
       </div>
     </section>
       </main>
