@@ -29,6 +29,7 @@ import {
 } from './services/center-account.js';
 import { approveListing } from './services/listings.js';
 import { handleCentrePage } from './services/centre-page.js';
+import { listSchools, updateSchool } from './services/schools.js';
 
 /** Signed-in routes: fn(user, req, ...params) returns { status, body }. */
 function signedIn(fn) {
@@ -86,6 +87,8 @@ export const ROUTES = [
   ['GET', '/api/leads', handleListInboundLeads],
   ['PATCH', '/api/leads', handleUpdateInboundLead],
   ['POST', '/api/leads/:id/approve-listing', signedIn(approveListing)],
+  ['GET', '/api/platform/schools', signedIn(listSchools)],
+  ['PATCH', '/api/platform/schools/:id', signedIn(updateSchool)],
 ];
 
 function match(pattern, pathname) {

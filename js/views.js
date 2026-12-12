@@ -131,6 +131,7 @@ import {
   bindPlatformEvents,
 } from './platform-views.js';
 import { renderTuitionMarketplace, bindTuitionMarketplaceEvents } from './tuition-marketplace.js';
+import { renderPlatformSchools, hydratePlatformSchools } from './schools-view.js';
 import {
   getCurrentUser,
   saveCenterAdminTeacherLink,
@@ -183,6 +184,7 @@ export function renderView(view, ctx, params = {}) {
     platform: renderPlatform,
     platformDashboard: () => renderPlatformDashboard(raw),
     platformInboundLeads: renderPlatformInboundLeads,
+    platformSchools: renderPlatformSchools,
     platformCenters: () => renderPlatformCenters(raw),
     platformCenterDetail: () => renderPlatformCenterDetail(params.centerId, raw),
     platformRoadmap: renderPlatformRoadmap,
@@ -1882,6 +1884,7 @@ export function bindViewEvents(view, ctx, params = {}) {
     btn.addEventListener('click', () => navigate(btn.dataset.viewLink));
   });
 
+  if (view === 'platformSchools') hydratePlatformSchools({ toast });
   if (['platformDashboard', 'platformInboundLeads', 'platformCenters', 'platformCenterDetail'].includes(view)) {
     bindPlatformEvents(ctx);
   }

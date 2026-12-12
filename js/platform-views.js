@@ -23,6 +23,7 @@ import { getUpcomingSessions, formatTime, sessionNotesHtml } from './scheduler.j
 export const platformPageMeta = {
   platformDashboard: { title: 'Platform Dashboard', subtitle: 'Tutorsala operator — all tuition centers' },
   platformInboundLeads: { title: 'Demo requests', subtitle: 'Inbound leads from start-page and Meta ads' },
+  platformSchools: { title: 'Schools (CBSE)', subtitle: 'Talk to school principals, one WhatsApp at a time' },
   platformCenters: { title: 'All Centers', subtitle: 'Registered tuition centers on Tutorsala' },
   platformCenterDetail: { title: 'Center detail', subtitle: 'Inspect and manage a center' },
   platformRoadmap: { title: 'Product Roadmap', subtitle: 'Capabilities included in every tuition center' },
