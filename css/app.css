@@ -2778,3 +2778,6 @@ a.landing-nav-link { text-decoration: none; display: inline-flex; align-items: c
 
 .landing-why-abroad { margin: 0; padding: 12px 14px; background: var(--accent-soft); border-radius: 12px; line-height: 1.5; color: var(--text); }
 .tuition-abroad-note { grid-column: 1 / -1; margin: 0 0 4px; color: var(--text-muted); }
+
+/* After a trial request is sent, only the confirmation stays */
+.centre-form.is-sent > :not(.centre-form-ok):not(.centre-h2) { display: none; }

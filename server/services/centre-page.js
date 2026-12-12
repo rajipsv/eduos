@@ -141,7 +141,7 @@ export function renderCentrePage(c) {
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { r: r, b: b }; }); })
       .then(function (x) {
         if (!x.r.ok) throw new Error(x.r.status === 429 ? 'Please wait a minute and try again.' : 'Could not send right now. Please try again.');
-        Array.prototype.forEach.call(f.querySelectorAll('label, button, .centre-form-note'), function (el) { el.hidden = true; });
+        f.classList.add('is-sent');
         ok.hidden = false;
       })
       .catch(function (e2) { err.textContent = e2.message; err.hidden = false; btn.disabled = false; });
