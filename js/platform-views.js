@@ -138,7 +138,6 @@ function listingActionHtml(lead) {
 // Parent trial requests for listing-only centres: forward each to the teacher on WhatsApp.
 function renderListingInquiries(items) {
   if (!items.length) return '';
-  const digits = (p) => String(p || '').replace(/\D/g, '');
   return `<h3 style="margin:0 0 10px">Trial requests for listed centres</h3>
     <div class="table-wrap" style="margin-bottom:20px"><table>
     <thead><tr><th>When</th><th>Centre</th><th>Parent</th><th>Message</th><th></th></tr></thead>
@@ -146,7 +145,8 @@ function renderListingInquiries(items) {
       const text = `Hi ${q.teacherFirstName || ''}, a parent asked about classes at ${q.centerName} through Tutor Śālā.\n`
         + `Parent: ${q.parentName}${q.childName ? ` (child: ${q.childName})` : ''}\n`
         + `${q.parentPhone ? `Phone: ${q.parentPhone}\n` : ''}${q.parentEmail ? `Email: ${q.parentEmail}\n` : ''}${q.message ? `Message: ${q.message}` : ''}`;
-      const forward = q.teacherPhone ? `https://wa.me/${digits(q.teacherPhone)}?text=${encodeURIComponent(text)}` : '';
+      const num = waNumber(q.teacherPhone);
+      const forward = num ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : '';
       return `<tr>
         <td><small>${esc((q.createdAt || '').slice(0, 10))}</small></td>
         <td>${esc(q.centerName)}</td>
