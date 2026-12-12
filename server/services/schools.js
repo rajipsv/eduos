@@ -10,7 +10,9 @@ const STATUSES = ['new', 'contacted', 'not_interested'];
 const ownerOnly = (user) => (user.role === 'platform_owner' ? null : { status: 403, body: { error: 'forbidden' } });
 
 async function contactedToday(db) {
-  const r = await db.query('SELECT count(*)::int AS n FROM platform_schools WHERE contacted_at >= $1', [indiaDayStart()]);
+  const r = await db.query('SELECT count(*)::int AS n FROM platform_schools WHERE contacted_at >= $1', [
+    indiaDayStart(),
+  ]);
   return r.rows[0].n;
 }
 

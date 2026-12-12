@@ -46,7 +46,9 @@ export function renderPlatformSchools() {
 }
 
 function todayText(t) {
-  return t ? `Today: ${t.used} of ${t.limit} WhatsApp messages used${t.remaining ? '' : ' · limit reached, back tomorrow'}` : '';
+  return t
+    ? `Today: ${t.used} of ${t.limit} WhatsApp messages used${t.remaining ? '' : ' · limit reached, back tomorrow'}`
+    : '';
 }
 
 function rowsHtml(schools, today) {
@@ -54,7 +56,9 @@ function rowsHtml(schools, today) {
   const full = today && today.remaining <= 0;
   return `<div class="table-wrap"><table>
     <thead><tr><th>School</th><th>Principal</th><th>Area</th><th>Status</th><th></th></tr></thead>
-    <tbody>${schools.map((s) => `
+    <tbody>${schools
+      .map(
+        (s) => `
       <tr data-school-row="${esc(s.id)}">
         <td><strong>${esc(schoolName(s.name))}</strong><br><small class="meta">Aff. ${esc(s.id)}${s.email ? ` · ${esc(s.email)}` : ''}</small></td>
         <td>${esc(principalName(s.principal))}<br><small class="meta">${esc(s.mobileDisplay || '')}</small></td>
@@ -65,7 +69,9 @@ function rowsHtml(schools, today) {
           ${s.status === 'contacted' ? `<button type="button" class="btn btn-sm btn-secondary" data-school-wa-again="${esc(s.id)}">Open chat</button>` : ''}
           ${s.status !== 'not_interested' ? `<button type="button" class="btn btn-sm btn-ghost" data-school-status="not_interested" data-id="${esc(s.id)}">Do not contact</button>` : `<button type="button" class="btn btn-sm btn-ghost" data-school-status="new" data-id="${esc(s.id)}">Undo</button>`}
         </td>
-      </tr>`).join('')}</tbody></table></div>`;
+      </tr>`,
+      )
+      .join('')}</tbody></table></div>`;
 }
 
 export async function hydratePlatformSchools({ toast } = {}) {
@@ -128,7 +134,12 @@ export async function hydratePlatformSchools({ toast } = {}) {
       if (!r.ok) {
         win?.close();
         wa.disabled = false;
-        toast?.(r.out.error === 'daily_limit' ? `Daily limit of ${r.out.limit} reached. Continue tomorrow.` : 'Could not update the school', 'error');
+        toast?.(
+          r.out.error === 'daily_limit'
+            ? `Daily limit of ${r.out.limit} reached. Continue tomorrow.`
+            : 'Could not update the school',
+          'error',
+        );
         return;
       }
       if (win) win.location.href = waUrl(s);

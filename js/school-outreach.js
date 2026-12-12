@@ -16,9 +16,12 @@ const HONORIFICS = /^(mr|mrs|ms|miss|dr|sri|smt|shri|rev|fr|sr|br)\.?\s+/i;
 
 /** "MRS. K SUNITHA RAO" -> "Mrs. K Sunitha Rao"; empty -> "Principal". */
 export function principalName(raw) {
-  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  const s = String(raw || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!s || /^(na|n\/a|nil|-|\.)$/i.test(s)) return 'Principal';
-  const title = (w) => (w.length <= 2 && w === w.toUpperCase() ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  const title = (w) =>
+    w.length <= 2 && w === w.toUpperCase() ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
   const m = s.match(HONORIFICS);
   const rest = m ? s.slice(m[0].length) : s;
   const head = m ? `${m[1].charAt(0).toUpperCase()}${m[1].slice(1).toLowerCase()}. ` : '';
