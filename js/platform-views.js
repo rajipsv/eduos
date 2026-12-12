@@ -98,6 +98,33 @@ function inboundStageOptions(selected) {
   return stages.map(([id, label]) => `<option value="${id}"${selected === id ? ' selected' : ''}>${label}</option>`).join('');
 }
 
+/** WhatsApp number in wa.me form: digits only, India (91) added to a 10-digit number. */
+export function waNumber(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 10) return `91${d}`;
+  if (d.length === 11 && d.startsWith('0')) return `91${d.slice(1)}`;
+  return d.length >= 11 ? d : '';
+}
+
+/** The message to the lead: a listing gets its page link once approved; a demo request a follow-up. */
+export function leadWhatsAppText(lead, origin) {
+  if (lead.kind !== 'listing') {
+    return `Hi ${lead.firstName}, following up on your Tutor Śālā demo request for ${lead.centerName}.`;
+  }
+  if (lead.listedSlug) {
+    return `Hi ${lead.firstName}, ${lead.centerName} is now listed on Tutor Śālā. Your page: ${origin}/c/${encodeURIComponent(lead.listedSlug)} Share it with parents on WhatsApp and Instagram.`;
+  }
+  return `Hi ${lead.firstName}, thanks for listing ${lead.centerName} on Tutor Śālā. We're checking your details and will send your page link here shortly.`;
+}
+
+// WhatsApp button that messages the teacher or centre (their number, not ours).
+function leadWhatsAppHtml(lead) {
+  const num = waNumber(lead.phone);
+  if (!num) return '<small class="meta">No valid WhatsApp number</small>';
+  const text = leadWhatsAppText(lead, window.location.origin);
+  return `<a class="btn btn-sm btn-secondary" href="https://wa.me/${num}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
+}
+
 // Listing rows: an Approve button until published, then the centre's public link.
 function listingActionHtml(lead) {
   if (lead.kind !== 'listing') return '';
@@ -152,7 +179,7 @@ function renderInboundLeadRows(leads) {
         <td style="max-width:260px;white-space:pre-wrap">${esc(lead.kind === 'listing' ? listingSummary(lead) : lead.pain || '—')}</td>
         <td><span class="badge ${lead.kind === 'listing' ? 'badge-green' : 'badge-gray'}">${esc(lead.kind === 'listing' ? 'Free listing' : lead.source || 'Start Page')}</span></td>
         <td><select class="inbound-stage-select" data-inbound-stage="${esc(lead.id)}">${inboundStageOptions(lead.stage)}</select></td>
-        <td>${listingActionHtml(lead)}<a class="btn btn-sm btn-secondary" href="https://wa.me/919553371972?text=${encodeURIComponent(lead.kind === 'listing' ? `Hi ${lead.firstName}, thanks for listing ${lead.centerName} on Tutor Śālā. Here is your page link:` : `Hi ${lead.firstName}, following up on your Tutorsala demo request for ${lead.centerName}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></td>
+        <td>${listingActionHtml(lead)}${leadWhatsAppHtml(lead)}</td>
       </tr>`).join('')}
     </tbody></table></div>`;
 }
